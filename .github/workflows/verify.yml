@@ -20,6 +20,9 @@ concurrency:
   cancel-in-progress: true
 
 env:
+  # JavaScript actions run on Node 24 (setup-dotnet v6, upload-artifact v7); the runner has no Node 26 runtime for
+  # actions yet. Any action still declaring Node 20 is run on Node 24 too.
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
   DOTNET_NOLOGO: 'true'
   DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 'true'
@@ -46,7 +49,7 @@ jobs:
           git log -1 --format='%H %s'
 
       - name: Set up .NET 10 and .NET 11 SDKs
-        uses: actions/setup-dotnet@v5
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: |
             10.0.x
@@ -66,7 +69,7 @@ jobs:
 
       - name: Upload check logs
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: check-logs
           path: ${{ runner.temp }}/faml-logs
@@ -93,7 +96,7 @@ jobs:
           git log -1 --format='%H %s'
 
       - name: Set up .NET 10 and .NET 11 SDKs
-        uses: actions/setup-dotnet@v5
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: |
             10.0.x
@@ -133,7 +136,7 @@ jobs:
           "FAML_VERSION=$version" | Add-Content $env:GITHUB_ENV
 
       - name: Upload deliverables
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: faml-${{ env.FAML_VERSION }}
           path: ${{ runner.temp }}/faml-build

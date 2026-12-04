@@ -29,7 +29,8 @@ foreach ($test in 'Faml.XamlSyntaxChecks', 'Faml.RuntimeChecks', 'Faml.WpfLitera
                   'Faml.WebView2Checks', 'Faml.NxConsoleChecks', 'Faml.NxConsoleXamlChecks', 'Faml.FSharpBuilderChecks', 'Faml.Net48Checks', 'Faml.Net481Checks') {
     $project = Get-ChildItem (Join-Path $root "tests\$test") -Filter '*.?sproj' | Select-Object -First 1
     # These compile the original NxConsole sources (not in this repository): set NxConsoleSourceDir to their folder.
-    if ($test -in $nxConsoleTests -and -not (Test-Path (Join-Path $nxConsoleDir 'VirtualizedTextBox.cs'))) {
+    # (Path.Combine, not Join-Path: the default S: drive may not exist, e.g. on CI runners.)
+    if ($test -in $nxConsoleTests -and -not (Test-Path -LiteralPath ([IO.Path]::Combine($nxConsoleDir, 'VirtualizedTextBox.cs')))) {
         $results[$test] = "SKIP  NxConsole sources not found at $nxConsoleDir (set NxConsoleSourceDir)"
         continue
     }
