@@ -12,7 +12,8 @@ $ErrorActionPreference = 'Stop'
 $source = Join-Path $PSScriptRoot 'TaskManager.Faml'
 $target = Join-Path $PSScriptRoot 'TaskManager.Xaml'
 if (-not ('Faml.VisualStudio.FamlXamlSyntax' -as [type])) {
-    Add-Type -Path (Join-Path $PSScriptRoot '..\..\src\Faml.VisualStudio\FamlXamlSyntax.cs')
+    # With FamlText.cs: the conversion's messages are Japanese or English.
+    Add-Type -Path (Join-Path $PSScriptRoot '..\..\src\Faml.VisualStudio\FamlXamlSyntax.cs'), (Join-Path $PSScriptRoot '..\..\src\Faml.Compiler\FamlText.cs')
 }
 $stale = @()
 foreach ($faml in Get-ChildItem $source -Filter *.faml) {

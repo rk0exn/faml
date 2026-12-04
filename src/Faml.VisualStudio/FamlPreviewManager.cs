@@ -17,6 +17,7 @@ using Microsoft.VisualStudio.Text;
 using Microsoft.VisualStudio.Text.Editor;
 using Microsoft.VisualStudio.TextManager.Interop;
 using Microsoft.VisualStudio.Utilities;
+using static FamlText;
 
 namespace Faml.VisualStudio
 {
@@ -138,9 +139,9 @@ namespace Faml.VisualStudio
             {
                 _owner = owner;
                 Document = document;
-                _timer = new DispatcherTimer(TimeSpan.FromMilliseconds(400), DispatcherPriority.Background, (s, e) => { ThreadHelper.ThrowIfNotOnUIThread(); _timer.Stop(); try { SyncNow(); } catch (Exception ex) { Log("sync failed: " + ex); } }, Dispatcher.CurrentDispatcher);
+                _timer = new DispatcherTimer(TimeSpan.FromMilliseconds(400), DispatcherPriority.Background, (s, e) => { ThreadHelper.ThrowIfNotOnUIThread(); _timer.Stop(); try { SyncNow(); } catch (Exception ex) { Log(L("同期に失敗しました: ", "sync failed: ") + ex); } }, Dispatcher.CurrentDispatcher);
                 _timer.Stop();
-                _designerTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(300), DispatcherPriority.Background, (s, e) => { ThreadHelper.ThrowIfNotOnUIThread(); _designerTimer.Stop(); try { ApplyDesignerChanges(); } catch (Exception ex) { Log("designer change failed: " + ex); } }, Dispatcher.CurrentDispatcher);
+                _designerTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(300), DispatcherPriority.Background, (s, e) => { ThreadHelper.ThrowIfNotOnUIThread(); _designerTimer.Stop(); try { ApplyDesignerChanges(); } catch (Exception ex) { Log(L("デザイナーの変更の反映に失敗しました: ", "designer change failed: ") + ex); } }, Dispatcher.CurrentDispatcher);
                 _designerTimer.Stop();
                 document.TextBuffer.Changed += OnChanged;
             }
@@ -181,7 +182,7 @@ namespace Faml.VisualStudio
                 if (mapping.Rejection != null)
                 {
                     // Not an edit the FAML can take over safely (for example a reformat): regenerate the preview from the FAML.
-                    Log($"designer change not applied to {Path.GetFileName(Document.FilePath)}: {mapping.Rejection}");
+                    Log(L($"デザイナーの変更を {Path.GetFileName(Document.FilePath)} に反映しませんでした: {mapping.Rejection}", $"designer change not applied to {Path.GetFileName(Document.FilePath)}: {mapping.Rejection}"));
                     _lastXaml = null;
                     SyncNow();
                     return;
@@ -231,7 +232,7 @@ namespace Faml.VisualStudio
                     {
                         var added = project.ProjectItems.AddFromFile(_previewPath);
                         try { added.Properties.Item("ItemType").Value = "FamlPreview"; }
-                        catch (Exception ex) { Log("could not set the FamlPreview item type: " + ex.Message); }
+                        catch (Exception ex) { Log(L("FamlPreview 項目の種類を設定できませんでした: ", "could not set the FamlPreview item type: ") + ex.Message); }
                         project.Save();
                     }
 
@@ -242,7 +243,7 @@ namespace Faml.VisualStudio
                     if (restored != null) restored.CloseFrame((uint)__FRAMECLOSE.FRAMECLOSE_NoSave);
                     VsShellUtilities.OpenDocument(ServiceProvider.GlobalProvider, _previewPath, VSConstants.LOGVIEWID.Designer_guid, out _, out _, out _frame);
                     if (_frame == null) return;
-                    _frame.SetProperty((int)__VSFPROPID5.VSFPROPID_OverrideCaption, Path.GetFileName(Document.FilePath) + " [FAML preview]");
+                    _frame.SetProperty((int)__VSFPROPID5.VSFPROPID_OverrideCaption, Path.GetFileName(Document.FilePath) + L(" [FAML プレビュー]", " [FAML preview]"));
                     _frame.Show();
                     try { dte.ExecuteCommand("Window.NewVerticalTabGroup"); } catch (Exception) { /* already split or not available */ }
                     PreviewBuffer = FindPreviewBuffer();
@@ -274,7 +275,7 @@ namespace Faml.VisualStudio
                 }
                 catch (Exception ex)
                 {
-                    Log("preview failed for " + Document.FilePath + ": " + ex);
+                    Log(L("プレビューに失敗しました: ", "preview failed for ") + Document.FilePath + ": " + ex);
                 }
                 finally { _opening = false; }
             }
@@ -314,7 +315,7 @@ namespace Faml.VisualStudio
 
             private string Placeholder() =>
                 "<Grid xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\"><TextBlock Text=\"" +
-                System.Security.SecurityElement.Escape(Path.GetFileName(Document.FilePath)) + ": fix the FAML syntax errors to show the preview.\" /></Grid>";
+                System.Security.SecurityElement.Escape(Path.GetFileName(Document.FilePath)) + L(": FAML の構文エラーを修正するとプレビューを表示します。", ": fix the FAML syntax errors to show the preview.") + "\" /></Grid>";
 
             private void WriteFile(string xaml)
             {
@@ -382,7 +383,7 @@ namespace Faml.VisualStudio
                     }
                     if (container == null)
                     {
-                        if (last) Log("preview: designer split view not found (the XAML pane may already be collapsed)");
+                        if (last) Log(L("プレビュー: デザイナーの分割ビューが見つかりません (XAML ペインは既に折りたたまれている可能性があります)", "preview: designer split view not found (the XAML pane may already be collapsed)"));
                         return false;
                     }
                     var type = container.GetType();
@@ -391,13 +392,13 @@ namespace Faml.VisualStudio
                     var design = items.FirstOrDefault(i => i.Name == "designerButton") as System.Windows.Forms.ToolStripButton;
                     var collapse = items.FirstOrDefault(i => i.Name == "chevronButton");
                     var splitterVisible = type.GetProperty("IsSplitterVisible");
-                    if (design == null || collapse == null || splitterVisible == null) { Log("preview: designer pane buttons not found; XAML pane left visible"); return true; }
+                    if (design == null || collapse == null || splitterVisible == null) { Log(L("プレビュー: デザイナー ペインのボタンが見つからないため、XAML ペインを表示したままにします", "preview: designer pane buttons not found; XAML pane left visible")); return true; }
                     if (!design.Checked) design.PerformClick();
                     if ((bool)splitterVisible.GetValue(container)) collapse.PerformClick();
-                    if ((bool)splitterVisible.GetValue(container)) Log("preview: the XAML pane did not collapse");
+                    if ((bool)splitterVisible.GetValue(container)) Log(L("プレビュー: XAML ペインが折りたたまれませんでした", "preview: the XAML pane did not collapse"));
                     return true;
                 }
-                catch (Exception ex) { Log("preview: collapsing the XAML pane failed: " + ex.Message); return true; }
+                catch (Exception ex) { Log(L("プレビュー: XAML ペインを折りたためませんでした: ", "preview: collapsing the XAML pane failed: ") + ex.Message); return true; }
             }
 
             private static IEnumerable<System.Windows.Forms.Control> Descendants(System.Windows.Forms.Control root)

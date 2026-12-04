@@ -17,6 +17,7 @@
         <Parent guid="guidFamlCommandSet" id="FamlItemGroup" />
         <CommandFlag>DynamicVisibility</CommandFlag>
         <CommandFlag>DefaultInvisible</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>Convert to XAML-compatible syntax</ButtonText>
           <CanonicalName>.FAML.ConvertToXamlCompatibleSyntax</CanonicalName>
@@ -27,6 +28,7 @@
         <Parent guid="guidFamlCommandSet" id="FamlItemGroup" />
         <CommandFlag>DynamicVisibility</CommandFlag>
         <CommandFlag>DefaultInvisible</CommandFlag>
+        <CommandFlag>TextChanges</CommandFlag>
         <Strings>
           <ButtonText>Show FAML Preview</ButtonText>
           <CanonicalName>.FAML.ShowPreview</CanonicalName>

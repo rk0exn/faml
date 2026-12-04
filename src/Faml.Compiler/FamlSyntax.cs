@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using static FamlText;
 
 static class FamlSyntax
 {
@@ -22,7 +23,7 @@ static class FamlSyntax
             {
                 string end = input.AsSpan(i).StartsWith("<!--") ? "-->" : input.AsSpan(i).StartsWith("<![CDATA[") ? "]]>" : "?>";
                 int stop = input.IndexOf(end, i, StringComparison.Ordinal);
-                if (stop < 0) throw new FamlException("Unterminated XML comment, CDATA, or processing instruction.");
+                if (stop < 0) throw new FamlException(L("XML のコメント、CDATA、または処理命令が閉じられていません。", "Unterminated XML comment, CDATA, or processing instruction."));
                 stop += end.Length; result.Append(input, i, stop - i); i = stop; continue;
             }
             char c = input[i];
@@ -62,15 +63,15 @@ static class FamlSyntax
                 int start = ++i, directive = start - 1;
                 while (i < input.Length && !char.IsWhiteSpace(input[i]) && input[i] != '=' && input[i] != '>' && input[i] != '/') i++;
                 string name = input[start..i];
-                if (!Regex.IsMatch(name, @"^xmlns(?::[A-Za-z_][\w.-]*)?$")) throw new FamlException($"Invalid namespace directive @{name}.");
+                if (!Regex.IsMatch(name, @"^xmlns(?::[A-Za-z_][\w.-]*)?$")) throw new FamlException(L($"名前空間ディレクティブ @{name} が不正です。", $"Invalid namespace directive @{name}."));
                 while (i < input.Length && char.IsWhiteSpace(input[i])) i++;
-                if (i >= input.Length) throw new FamlException("Missing namespace directive value.");
+                if (i >= input.Length) throw new FamlException(L("名前空間ディレクティブの値がありません。", "Missing namespace directive value."));
                 string value;
                 if (input[i] is '"' or '\'')
                 {
                     char q = input[i++]; int valueStart = i;
                     while (i < input.Length && input[i] != q) i++;
-                    if (i == input.Length) throw new FamlException("Unterminated namespace directive value.");
+                    if (i == input.Length) throw new FamlException(L("名前空間ディレクティブの値が閉じられていません。", "Unterminated namespace directive value."));
                     value = input[valueStart..i++];
                 }
                 else
@@ -78,7 +79,7 @@ static class FamlSyntax
                     int valueStart = i;
                     while (i < input.Length && !char.IsWhiteSpace(input[i]) && input[i] != '>' && !(input[i] == '/' && i + 1 < input.Length && input[i + 1] == '>')) i++;
                     value = input[valueStart..i];
-                    if (value.Length == 0) throw new FamlException("Missing namespace directive value.");
+                    if (value.Length == 0) throw new FamlException(L("名前空間ディレクティブの値がありません。", "Missing namespace directive value."));
                 }
                 if (value == "!(this.namespace)") value = "urn:faml:this-namespace";
                 else if (value.StartsWith('!')) value = "urn:faml:assembly:" + value[1..];

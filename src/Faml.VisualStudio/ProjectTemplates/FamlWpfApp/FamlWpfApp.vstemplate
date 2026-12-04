@@ -2,7 +2,8 @@
 <VSTemplate Version="3.0.0" Type="Project" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005">
   <TemplateData>
     <Name>FAML WPF Application</Name>
-    <Description>A WPF application (.NET 10 or .NET 11, chosen when the project is created) whose UI is written in FAML and compiled to C# at build time. .faml files open in the XAML designer with IntelliSense.</Description>
+    <Description>UI を FAML で記述し、ビルド時に C# へコンパイルする WPF アプリケーション (.NET 10 または .NET 11 をプロジェクトの作成時に選択)。.faml ファイルは IntelliSense 付きの XAML デザイナーで開きます。 / A WPF application (.NET 10 or .NET 11, chosen when the project is created) whose UI is written in FAML and compiled to C# at build time. .faml files open in the XAML designer with IntelliSense.</Description>
+    <Icon>FamlWpfApp.png</Icon>
     <ProjectType>CSharp</ProjectType>
     <LanguageTag>csharp</LanguageTag>
     <PlatformTag>windows</PlatformTag>

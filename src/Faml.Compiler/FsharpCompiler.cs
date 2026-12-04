@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
+using static FamlText;
 
 // Generates a strongly typed F# builder module. The caller owns its F# class.
 sealed class FsharpCompiler
@@ -26,13 +27,13 @@ sealed class FsharpCompiler
     public string Compile(string input)
     {
         using var reader = XmlReader.Create(new StringReader(FamlSyntax.NormalizeNamespaces(input)), new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
-        var root = XDocument.Load(reader, LoadOptions.SetLineInfo | LoadOptions.PreserveWhitespace).Root ?? throw new FamlException("Document must have a root element.");
-        var cls = (string?)root.Attribute(XName.Get("Class", Xaml)) ?? throw Error(root, "Root requires x:Class.");
+        var root = XDocument.Load(reader, LoadOptions.SetLineInfo | LoadOptions.PreserveWhitespace).Root ?? throw new FamlException(L("ドキュメントにルート要素がありません。", "Document must have a root element."));
+        var cls = (string?)root.Attribute(XName.Get("Class", Xaml)) ?? throw Error(root, L("ルート要素には x:Class が必要です。", "Root requires x:Class."));
         var parts = cls.Split('.');
-        if (parts.Any(p => !Identifier(p))) throw Error(root, "Invalid x:Class.");
+        if (parts.Any(p => !Identifier(p))) throw Error(root, L("x:Class が不正です。", "Invalid x:Class."));
         ns = string.Join(".", parts, 0, parts.Length - 1);
         string rootType = TypeName(root.Name, root);
-        if (root.Name.NamespaceName != Presentation || root.Name.LocalName is not ("Window" or "UserControl")) throw Error(root, "The F# builder currently supports a WPF Window or UserControl root.");
+        if (root.Name.NamespaceName != Presentation || root.Name.LocalName is not ("Window" or "UserControl")) throw Error(root, L("F# ビルダーのルート要素は、現在 WPF の Window または UserControl だけです。", "The F# builder currently supports a WPF Window or UserControl root."));
         Write("global.System.Windows.NameScope.SetNameScope(root, new global.System.Windows.NameScope())");
         Attributes(root, "root", rootType, true);
         Children(root, "root");
@@ -59,7 +60,7 @@ sealed class FsharpCompiler
 
     string TypeName(XName name, XObject at)
     {
-        if (!Identifier(name.LocalName)) throw Error(at, "Invalid type name.");
+        if (!Identifier(name.LocalName)) throw Error(at, L("型名が不正です。", "Invalid type name."));
         var n = name.NamespaceName;
         if (n == Presentation)
         {
@@ -69,8 +70,8 @@ sealed class FsharpCompiler
         if (n == "urn:faml:this-namespace") n = ns;
         else if (n.StartsWith("urn:faml:assembly:", StringComparison.Ordinal)) n = n[18..];
         else if (n.StartsWith("clr-namespace:", StringComparison.Ordinal)) n = n[14..].Split(';')[0];
-        else throw Error(at, $"Unsupported namespace '{n}'.");
-        if (n.Split('.').Any(p => !Identifier(p))) throw Error(at, "Invalid CLR namespace.");
+        else throw Error(at, L($"名前空間 '{n}' には対応していません。", $"Unsupported namespace '{n}'."));
+        if (n.Split('.').Any(p => !Identifier(p))) throw Error(at, L("CLR 名前空間が不正です。", "Invalid CLR namespace."));
         return "global." + n + "." + name.LocalName;
     }
 
@@ -88,21 +89,21 @@ sealed class FsharpCompiler
             if (a.Name.NamespaceName == Xaml && a.Name.LocalName == "Class" && root) continue;
             if ((a.Name.NamespaceName == Xaml || a.Name.NamespaceName.Length == 0) && a.Name.LocalName == "Name")
             {
-                if (root || !Identifier(a.Value) || names.Any(n => n.name == a.Value)) throw Error(a, "Invalid or duplicate x:Name.");
+                if (root || !Identifier(a.Value) || names.Any(n => n.name == a.Value)) throw Error(a, L("x:Name が不正か、重複しています。", "Invalid or duplicate x:Name."));
                 names.Add((a.Value, type, variable));
                 Write($"{variable}.Name <- {Quote(a.Value)}");
                 Write($"root.RegisterName({Quote(a.Value)}, {variable})");
                 continue;
             }
-            if (a.Name.NamespaceName.Length != 0) throw Error(a, $"Unsupported F# builder attribute '{a.Name}'.");
+            if (a.Name.NamespaceName.Length != 0) throw Error(a, L($"F# ビルダーは属性 '{a.Name}' に対応していません。", $"Unsupported F# builder attribute '{a.Name}'."));
             if (a.Name.LocalName is "Grid.Row" or "Grid.Column" or "Grid.RowSpan" or "Grid.ColumnSpan")
             {
                 if (!int.TryParse(a.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var gridIndex))
-                    throw Error(a, "Grid attached property requires an integer.");
+                    throw Error(a, L("Grid の添付プロパティには整数を指定してください。", "Grid attached property requires an integer."));
                 Write($"global.System.Windows.Controls.Grid.Set{a.Name.LocalName[5..]}({variable}, {gridIndex.ToString(CultureInfo.InvariantCulture)})");
                 continue;
             }
-            if (!Identifier(a.Name.LocalName)) throw Error(a, $"Unsupported F# builder attribute '{a.Name}'.");
+            if (!Identifier(a.Name.LocalName)) throw Error(a, L($"F# ビルダーは属性 '{a.Name}' に対応していません。", $"Unsupported F# builder attribute '{a.Name}'."));
             var prop = a.Name.LocalName;
             if (Binding(a.Value, a) is { } binding)
             {
@@ -114,7 +115,7 @@ sealed class FsharpCompiler
             if (prop is "Text" or "Title" or "Content" or "Header" or "ToolTip") expression = Quote(value);
             else if (prop is "Width" or "Height" or "FontSize" or "Opacity" && double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) && WpfValues.Finite(number)) expression = Float(number);
             else if (prop is "IsEnabled" or "Focusable" && bool.TryParse(value, out var flag)) expression = flag ? "true" : "false";
-            else throw Error(a, $"Unsupported F# builder property '{prop}' or literal '{value}'.");
+            else throw Error(a, L($"F# ビルダーはプロパティ '{prop}' またはリテラル '{value}' に対応していません。", $"Unsupported F# builder property '{prop}' or literal '{value}'."));
             Write($"{variable}.{prop} <- {expression}");
         }
     }
@@ -125,7 +126,7 @@ sealed class FsharpCompiler
         if (value.StartsWith("@!Binding(", StringComparison.Ordinal) && value.EndsWith(")!", StringComparison.Ordinal)) args = value[10..^2];
         else if (value == "{Binding}") args = "";
         else if (value.StartsWith("{Binding ", StringComparison.Ordinal) && value.EndsWith('}')) args = value[9..^1];
-        else if (value.StartsWith("@!", StringComparison.Ordinal) || value.StartsWith('{')) throw Error(at, "Unsupported F# builder markup expression.");
+        else if (value.StartsWith("@!", StringComparison.Ordinal) || value.StartsWith('{')) throw Error(at, L("F# ビルダーはこのマークアップの式に対応していません。", "Unsupported F# builder markup expression."));
         if (args is null) return null;
         string path = "";
         string? mode = null;
@@ -138,7 +139,7 @@ sealed class FsharpCompiler
                 mode = part[(separator + 1)..].Trim();
                 if (mode is "Default" or "OneWay" or "TwoWay" or "OneTime" or "OneWayToSource") continue;
             }
-            throw Error(at, "F# builder Binding supports a path and optional Mode only.");
+            throw Error(at, L("F# ビルダーの Binding は、パスと Mode (省略可) だけに対応しています。", "F# builder Binding supports a path and optional Mode only."));
         }
         string arguments = path.Length == 0 ? "" : Quote(path);
         if (mode is not null) arguments += (arguments.Length == 0 ? "" : ", ") + "Mode = global.System.Windows.Data.BindingMode." + mode;
@@ -152,17 +153,17 @@ sealed class FsharpCompiler
             .Select(a => a.Name.LocalName).ToHashSet(StringComparer.Ordinal);
         foreach (var node in parent.Nodes())
         {
-            if (node is XText text) { if (!string.IsNullOrWhiteSpace(text.Value)) throw Error(text, "Text nodes are unsupported."); continue; }
+            if (node is XText text) { if (!string.IsNullOrWhiteSpace(text.Value)) throw Error(text, L("テキスト ノードには対応していません。", "Text nodes are unsupported.")); continue; }
             if (node is not XElement child) continue;
-            if (child.Name.LocalName.Contains('.')) throw Error(child, "Property elements are unsupported in the F# builder.");
+            if (child.Name.LocalName.Contains('.')) throw Error(child, L("F# ビルダーはプロパティ要素に対応していません。", "Property elements are unsupported in the F# builder."));
             string target = parent.Name.LocalName switch
             {
                 "Grid" or "StackPanel" or "DockPanel" or "Canvas" or "WrapPanel" => "Children",
                 "Window" or "UserControl" or "Button" or "ContentControl" => "Content",
                 "Border" or "Viewbox" => "Child",
-                _ => throw Error(parent, "Unsupported F# builder parent content.")
+                _ => throw Error(parent, L("F# ビルダーはこの親要素の内容に対応していません。", "Unsupported F# builder parent content."))
             };
-            if (target != "Children" && (++count > 1 || assigned.Contains(target))) throw Error(child, "Scalar content can only be assigned once.");
+            if (target != "Children" && (++count > 1 || assigned.Contains(target))) throw Error(child, L("単一の値の内容は 1 回だけ設定できます。", "Scalar content can only be assigned once."));
             string type = TypeName(child.Name, child), item = "item" + index++;
             Write($"let {item} = new {type}()");
             Attributes(child, item, type);

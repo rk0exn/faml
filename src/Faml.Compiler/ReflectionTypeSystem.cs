@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
+using static FamlText;
 
 // FamlTypeSystem over reference assemblies, read with reflection through MetadataLoadContext: the assemblies are
 // inspected as metadata only (no code runs, any target framework: .NET or .NET Framework reference assemblies).
@@ -22,13 +23,14 @@ sealed class ReflectionTypeSystem : FamlTypeSystem, IDisposable
             var name = Path.GetFileNameWithoutExtension(path);
             paths.TryAdd(name, Path.GetFullPath(path));
         }
-        if (paths.Count == 0) throw new FamlException("No reference assemblies to compile against.");
+        if (paths.Count == 0) throw new FamlException(L("コンパイルに使う参照アセンブリがありません。", "No reference assemblies to compile against."));
         context = new MetadataLoadContext(new PathAssemblyResolver(paths.Values));
         foreach (var path in paths.Values)
         {
             try { var a = context.LoadFromAssemblyPath(path); assemblies.Add(a); byName.TryAdd(a.GetName().Name ?? "", a); }
             catch (BadImageFormatException) { }   // native or non-assembly files in the reference list
             catch (FileLoadException) { }
+            catch (InvalidOperationException) { }  // a module without an assembly definition
         }
     }
 
@@ -41,7 +43,8 @@ sealed class ReflectionTypeSystem : FamlTypeSystem, IDisposable
         var core = RuntimeEnvironment.GetRuntimeDirectory();
 #if NETFRAMEWORK
         // .NET Framework: the framework directory and its WPF subdirectory.
-        return Directory.GetFiles(Path.Combine(core, "WPF"), "*.dll").Concat(Directory.GetFiles(core, "*.dll")).ToList();
+        // The directory also holds native DLLs and metadata-only modules, which are no assemblies: keep the assemblies.
+        return Directory.GetFiles(Path.Combine(core, "WPF"), "*.dll").Concat(Directory.GetFiles(core, "*.dll")).Where(IsAssembly).ToList();
 #else
         var dir = Path.GetFullPath(Path.Combine(core, "..", "..", "Microsoft.WindowsDesktop.App"));
         // Same major version as the runtime the compiler runs on, else the newest.
@@ -50,10 +53,22 @@ sealed class ReflectionTypeSystem : FamlTypeSystem, IDisposable
             .Where(x => x.v != null && File.Exists(Path.Combine(x.d, "PresentationFramework.dll")))
             .OrderByDescending(x => x.v!.Major == Environment.Version.Major).ThenByDescending(x => x.v)
             .Select(x => x.d).FirstOrDefault()
-            ?? throw new FamlException("The WPF runtime (Microsoft.WindowsDesktop.App) was not found; pass --references.");
+            ?? throw new FamlException(L("WPF ランタイム (Microsoft.WindowsDesktop.App) が見つかりません。--references を指定してください。", "The WPF runtime (Microsoft.WindowsDesktop.App) was not found; pass --references."));
         // WPF first: Microsoft.NETCore.App has façades with the same names (WindowsBase.dll).
         return Directory.GetFiles(desktop, "*.dll").Concat(Directory.GetFiles(core, "*.dll")).ToList();
 #endif
+    }
+
+    // A managed assembly (an image with metadata and an assembly definition), not a native DLL or a module.
+    static bool IsAssembly(string path)
+    {
+        try
+        {
+            using var stream = File.OpenRead(path);
+            using var pe = new System.Reflection.PortableExecutable.PEReader(stream);
+            return pe.HasMetadata && System.Reflection.Metadata.PEReaderExtensions.GetMetadataReader(pe).IsAssembly;
+        }
+        catch (Exception e) when (e is BadImageFormatException or IOException or UnauthorizedAccessException) { return false; }
     }
 
     public override IReadOnlyList<(string Xmlns, string ClrNamespace, string Assembly)> XmlnsDefinitions

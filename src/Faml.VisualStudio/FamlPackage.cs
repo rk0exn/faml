@@ -10,6 +10,7 @@ using EnvDTE80;
 using Microsoft.VisualStudio.Shell;
 using Microsoft.VisualStudio.Shell.Interop;
 using Task = System.Threading.Tasks.Task;
+using static FamlText;
 
 namespace Faml.VisualStudio
 {
@@ -40,6 +41,7 @@ namespace Faml.VisualStudio
                     ThreadHelper.ThrowIfNotOnUIThread();
                     var menu = (OleMenuCommand)s;
                     menu.Visible = menu.Enabled = GetTargetFiles().Count > 0;
+                    menu.Text = L("XAML 互換の構文に変換", "Convert to XAML-compatible syntax");
                 };
                 commands.AddCommand(command);
 
@@ -54,6 +56,7 @@ namespace Faml.VisualStudio
                     ThreadHelper.ThrowIfNotOnUIThread();
                     var menu = (OleMenuCommand)s;
                     menu.Visible = menu.Enabled = GetTargetFiles().Count > 0;
+                    menu.Text = L("FAML プレビューを表示", "Show FAML Preview");
                 };
                 commands.AddCommand(preview);
             }
@@ -73,11 +76,11 @@ namespace Faml.VisualStudio
             if (errors.Count == 0)
             {
                 dte.StatusBar.Text = changed == 0
-                    ? "FAML: the selected files already use XAML-compatible syntax."
-                    : $"FAML: converted {changed} file(s) to XAML-compatible syntax.";
+                    ? L("FAML: 選択したファイルは既に XAML 互換の構文です。", "FAML: the selected files already use XAML-compatible syntax.")
+                    : L($"FAML: {changed} 個のファイルを XAML 互換の構文に変換しました。", $"FAML: converted {changed} file(s) to XAML-compatible syntax.");
                 return;
             }
-            VsShellUtilities.ShowMessageBox(this, "Some files were not converted:\n" + string.Join("\n", errors), "FAML",
+            VsShellUtilities.ShowMessageBox(this, L("変換できなかったファイルがあります:\n", "Some files were not converted:\n") + string.Join("\n", errors), "FAML",
                 OLEMSGICON.OLEMSGICON_WARNING, OLEMSGBUTTON.OLEMSGBUTTON_OK, OLEMSGDEFBUTTON.OLEMSGDEFBUTTON_FIRST);
         }
 

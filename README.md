@@ -1,11 +1,16 @@
 # FAML
 
+[English](README.en.md) | 日本語
+
 FAML は WPF 専用の、XML 系マークアップから UI ツリーをビルド時に生成する試作です。対応範囲では `.faml` を C# または F# に変換し、実行時の FAML／XAML パースを行わず、WPF の API でオブジェクトを作成します。WPF の Binding などフレームワーク自身の実行時処理は残ります。
 
 **WPF の XAML の機能を完全に実装したものではありません。** 未対応の構文やプロジェクトはエラーになります。既存アプリの移行に使用する前に、そのアプリのビルドと動作の検証が必要です。
 
-## v1.5.0 (現在のソース: `1.5.0-beta.2`。最新のリリース: [v1.5.0-beta.1](https://github.com/rk0exn/faml/releases/tag/v1.5.0-beta.1))
+## v1.5.0 (現在のソース: `1.5.0-beta.3`。最新のリリース: [v1.5.0-beta.2](https://github.com/rk0exn/faml/releases/tag/v1.5.0-beta.2))
 
+- **日本語と英語 (v1.5.0-beta.3):** コンパイラー、ソースジェネレーター、x2fmigrate、ビルド、Visual Studio 拡張機能、QuickLook プラグインのメッセージを日本語と英語で表示します。既定は日本語で、UI の言語が英語の場合は英語になります ([詳細](#表示言語))。README も日本語版と英語版を用意しました。
+- **アイコン (v1.5.0-beta.3):** VSIX と NuGet パッケージに、新しいシンプルなアイコンを付けました。
+- **修正 (v1.5.0-beta.3):** .NET Framework 4.8 版の単体のコンパイラー (`--references` を指定しない `Faml.Compiler.exe`) が「Metadata image doesn't represent an assembly」で失敗していました。フレームワークのディレクトリにあるアセンブリでない DLL は読み飛ばすようにしました。
 - **既存の WPF アプリをそのまま FAML に:** `WPFExtension.FAMLFramework` を参照するだけで、通常の WPF プロジェクトの XAML をビルド時に x2fmigrate が FAML に変換してコンパイルします。`.xaml` もコードビハインドも、Visual Studio での編集も通常の WPF のままです。TaskManager の XAML 版では、参照を加えるだけで .NET 11 での起動 (最初のフレームまで) が 13% 速くなり、手で FAML に書き直した版と同じになりました ([詳細](#既存の-wpf-アプリxaml-の自動アップグレード)、[測定](docs/RESULTS.md))。
 - **版の区分を撤去:** N10 / N11 / NGlobal の区別をなくし、1 つのパッケージ (`WPFExtension.FAMLFramework`) と 1 つの拡張機能で .NET 10 / .NET 11 と .NET Framework 4.8 / 4.8.1 の WPF に対応します ([詳細](#faml-のツールの-net-と配布物))。
 - **.NET Framework 版のツールを同梱:** コンパイラーと x2fmigrate の .NET Framework 4.8 版をパッケージに含めました。.NET 10 / 11 SDK のない環境 (旧形式の .NET Framework プロジェクトを Visual Studio の MSBuild でビルドする場合など) でも、FAML のコンパイルと XAML の自動アップグレードが動作します。ツールは `FamlToolDotNetVersion` (`10` / `11` / `Framework` / `Auto`) で選択します。
@@ -21,7 +26,7 @@ FAML は WPF 専用の、XML 系マークアップから UI ツリーをビル�
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="WPFExtension.FAMLFramework" Version="1.5.0-beta.2" />
+  <PackageReference Include="WPFExtension.FAMLFramework" Version="1.5.0-beta.3" />
 </ItemGroup>
 ```
 
@@ -100,7 +105,7 @@ WPF バックエンドは特定のライブラリに依存しない汎用の規�
 
 ### FAML のツールの .NET と配布物
 
-v1.5.0 から版の区分 (v1.2.0 から v1.4.0 までの N10 / N11 / NGlobal) はありません。パッケージ `WPFExtension.FAMLFramework` (`1.5.0-beta.2`) は、WPF ライブラリー (`net10.0-windows`、`net11.0-windows`、`net481`、`net48`) と、3 種類の FAML のツールを含みます。.NET 10 / 11 と .NET Framework 4.8 / 4.8.1 の WPF に使えます。
+v1.5.0 から版の区分 (v1.2.0 から v1.4.0 までの N10 / N11 / NGlobal) はありません。パッケージ `WPFExtension.FAMLFramework` (`1.5.0-beta.3`) は、WPF ライブラリー (`net10.0-windows`、`net11.0-windows`、`net481`、`net48`) と、3 種類の FAML のツールを含みます。.NET 10 / 11 と .NET Framework 4.8 / 4.8.1 の WPF に使えます。
 
 | `FamlToolDotNetVersion` | ツール (パッケージ内) | 必要なもの | ソースジェネレーター |
 | --- | --- | --- | --- |
@@ -111,7 +116,7 @@ v1.5.0 から版の区分 (v1.2.0 から v1.4.0 までの N10 / N11 / NGlobal) �
 - **ツールの選択:** プロジェクト ファイル (または `Directory.Build.props`、`-p:`) で指定します。`Auto` (または未指定) では、.NET 11 SDK でビルドすると `11`、.NET 10 SDK では `10`、.NET SDK がない場合 (旧形式のプロジェクト、.NET 9 以前の SDK) は `Framework` を使用します。選択したツールの SDK がない場合は、理由を示すビルド エラーになります。3 種類のツールは同じコードを生成します (`tests/Faml.CompilerChecks` で、リポジトリのすべての `.faml` について確認しています)。
 - **プロジェクト テンプレート:** 「FAML WPF Application」は、作成時のダイアログで .NET 10 / .NET 11 を選択します (インストール済みの最新の SDK を既定で選択)。選択した .NET をターゲット フレームワークと `FamlToolDotNetVersion` に設定します。
 - **配布物:** GitHub の Releases で配布します (VSIX、NuGet パッケージ、コマンドライン ツール、QuickLook プラグイン)。
-- **バージョン:** `Directory.Build.props` の `FamlReleaseVersion` (`1.5.0`) と `FamlVersionSuffix` (`beta.2`、正式版では空) から決まります。NuGet パッケージは `1.5.0-beta.2`、アセンブリは `1.5.0.0` です。VSIX のバージョンは数字だけなので、`beta.N` は `1.5.0.N`、`rc.N` は `1.5.0.(100+N)`、正式版は `1.5.0.1000` とし、後のプレリリースと正式版がインストール済みの拡張機能 (v1.5.0-beta.1 は `1.5.0`、v1.4.0 は `1.4.0.10` / `.11` / `.100`) を更新できるようにしています。
+- **バージョン:** `Directory.Build.props` の `FamlReleaseVersion` (`1.5.0`) と `FamlVersionSuffix` (`beta.3`、正式版では空) から決まります。NuGet パッケージは `1.5.0-beta.3`、アセンブリは `1.5.0.0`、VSIX は `1.5.0.3` です。VSIX のバージョンは数字だけなので、`beta.N` は `1.5.0.N`、`rc.N` は `1.5.0.(100+N)`、正式版は `1.5.0.1000` とし、後のプレリリースと正式版がインストール済みの拡張機能 (v1.5.0-beta.1 は `1.5.0`、v1.4.0 は `1.4.0.10` / `.11` / `.100`) を更新できるようにしています。
 - 単体のコマンドライン ツール (`Faml.Compiler`、`x2fmigrate`) は、.NET 10 版 (.NET 10 がなければ新しいメジャー バージョンで実行。`RollForward=Major`) と .NET Framework 4.8 版を配布します。
 - ソースツリーでは、コンパイラー、ソースジェネレーター、x2fmigrate、WPF ライブラリーは .NET 10 版と .NET 11 版の両方を (.NET 10 SDK では .NET 10 版のみを) ビルドし、コンパイラーと x2fmigrate は .NET Framework 4.8 版もビルドします。テストとサンプルは、SDK がビルドできる最新の .NET を対象にします (`FamlToolTargetFramework`)。パッケージの作成には .NET 11 SDK が必要です。
 - 過去の配布物: v1.0.0 は .NET Framework 4.8 対応前、v1.1.0 は .NET 11 版のみ、v1.2.0 は非同期ツリー構築の導入前、v1.3.0 は IntelliSense の強化と .NET の選択の導入前、v1.4.0 は XAML の自動アップグレードの導入前です (v1.2.0 から v1.4.0 までは版ごとの配布物)。
@@ -151,6 +156,29 @@ WPF の要素は UI スレッドに結び付くため、ウィンドウのツリ
 型情報は、ソースジェネレーターでは Roslyn のコンパイル、生成ファイル方式ではビルドが渡す参照アセンブリの一覧から得ます。C# の `wpf` バックエンドでは、`FamlToolDotNetVersion` の .NET 以降の SDK のコマンドライン (Core MSBuild) でビルドする場合に、増分ソースジェネレーター (`Faml.Generator`) で C# を生成します。Visual Studio 内のビルド、デザイン時ビルド、.NET Framework 版 MSBuild では、従来どおり `obj/.../faml/<backend>/` に `.g.cs` を生成してコンパイルに追加します。`FamlUseSourceGenerator=false` で常に生成ファイル方式を使用します。F# (`wpf-fsharp`) は常に生成ファイル方式です。
 
 FAML の構文エラーは `FAML001` として報告されます。ソースジェネレーターでも生成ファイル方式でも、`.faml` 上の行と列が診断の位置になります (生成ファイル方式のコンパイラーは `ファイル(行,列): error FAML001: ...` の形式で出力するため、Visual Studio のエラー一覧から該当箇所に移動できます) ([診断の確認用プロジェクト](tests/Faml.SourceGeneratorDiagnostics/Invalid.faml) は意図的にビルドに失敗します)。
+
+## 表示言語
+
+コンパイラー、ソースジェネレーター、x2fmigrate、ビルド (MSBuild のエラー `FAML101`～`FAML110`)、Visual Studio 拡張機能、QuickLook プラグインのメッセージは、日本語と英語で表示できます。
+
+- **既定:** 日本語です。UI の言語 (OS、Visual Studio、コンソール) が英語の場合は英語で表示します。
+- **指定:** 環境変数 `FAML_LANGUAGE=ja|en` で指定します。プロジェクト単位では MSBuild のプロパティ `<FamlLanguage>en</FamlLanguage>` (または `-p:FamlLanguage=en`)、コマンドライン ツール (`Faml.Compiler`、`x2fmigrate`) では `--language ja|en` で指定します。
+- **コード:** コンパイラーの診断は、どの言語でも `FAML001` です。ビルドのエラーのコードは次のとおりです。
+
+  | コード | 内容 |
+  | --- | --- |
+  | `FAML101` | `FamlToolDotNetVersion` の値が無効 |
+  | `FAML102` | `FamlToolDotNetVersion` に対して .NET SDK が古い |
+  | `FAML103` | コンパイラーが見つからない |
+  | `FAML104` | ソースジェネレーターに対応していないビルド ホスト |
+  | `FAML105` | ソースジェネレーターが見つからない |
+  | `FAML106` | 対応していない `FamlBackend` |
+  | `FAML107` | `UseWPF` が必要 |
+  | `FAML108` | F# プロジェクトでは `wpf-fsharp` の指定が必要 |
+  | `FAML109` | `wpf-fsharp` には F# プロジェクトが必要 |
+  | `FAML110` | x2fmigrate が見つからない |
+
+- **x2fmigrate のレポート:** `obj\…\faml\xaml\report.txt` の行頭 (`FAML  ` / `XAML  `) はどの言語でも同じで、理由だけを翻訳します。
 
 ## F# ビルダーの試作
 

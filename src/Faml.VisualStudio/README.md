@@ -1,5 +1,7 @@
 # FAML Tools for Visual Studio 2026
 
+[English](README.en.md) | 日本語
+
 `Faml.VisualStudio` は、WPF の `.faml` を FAML 構文のまま編集し、Visual Studio の XAML デザイナーでプレビューするための Visual Studio 2026 (18.x) 拡張機能です。
 
 - **FAML エディター**: `.faml` は FAML コンテンツ タイプのテキスト エディターで開きます。`@xmlns "..."`、`!(this.namespace)`、`@!Binding(...)!`、`@@` などの FAML 構文を、エラーとして扱わずに色分けします。FAML 構文の誤りと XML の誤りは、FAML 上の位置に波線で表示します。
@@ -14,6 +16,7 @@
   - FAML 独自構文とコメントの内部では、補完を表示しません。
 - **コマンド**: エディターとソリューション エクスプローラーのコンテキスト メニューに、「Show FAML Preview」と「Convert to XAML-compatible syntax」を追加します。
 - **プロジェクト テンプレート**: 「FAML WPF Application」(SDK 形式。作成時のダイアログで .NET 10 / .NET 11 を選択し、インストール済みの最新の SDK を既定で選択)。FAML 構文で作成されます。選択した .NET をターゲット フレームワークと `FamlToolDotNetVersion` (FAML のツールの .NET) に設定します。
+- **表示言語**: メニュー、ダイアログ、診断などのメッセージを日本語と英語で表示します。既定は日本語で、Visual Studio の UI の言語が英語の場合は英語になります。環境変数 `FAML_LANGUAGE=ja|en` で指定することもできます (リポジトリの README の「表示言語」を参照)。
 - **通常の WPF プロジェクト**: `WPFExtension.FAMLFramework` を参照した通常の WPF プロジェクトの `.xaml` は、Visual Studio では通常どおり XAML エディターとデザイナーで編集します。ビルド時に FAML に変換してコンパイルします (リポジトリの README の「既存の WPF アプリ」を参照)。
 
 ## 仕組み

@@ -76,7 +76,7 @@
     </DockPanel>
 
     <TabControl x:Name="Tabs" Margin="12,4,12,12">
-      <TabItem Header="プレビュー">
+      <TabItem Header="@!Binding(PreviewTab)!">
         <DockPanel Style="{StaticResource TabContent}">
           <Border DockPanel.Dock="Top" Background="{DynamicResource Viewer.Notice}" CornerRadius="4" Padding="10,6" Margin="0,0,0,8" Visibility="@!Binding(NoticeVisibility)!">
             <TextBlock Text="@!Binding(Notice)!" TextWrapping="Wrap" />
@@ -95,21 +95,21 @@
           <ContentControl x:Name="FamlHost" Focusable="False" />
         </Border>
       </TabItem>
-      <TabItem Header="XAML (変換後)">
+      <TabItem Header="@!Binding(XamlTab)!">
         <Border Style="{StaticResource TabContent}" Background="{DynamicResource Viewer.Code}" BorderBrush="{DynamicResource Viewer.Border}" BorderThickness="1" CornerRadius="4">
           <ContentControl x:Name="XamlHost" Focusable="False" />
         </Border>
       </TabItem>
-      <TabItem Header="情報">
+      <TabItem Header="@!Binding(InfoTab)!">
         <ScrollViewer Style="{StaticResource TabContent}" VerticalScrollBarVisibility="Auto">
           <StackPanel Margin="4,0,4,12">
-            <TextBlock Text="ドキュメント" Style="{StaticResource SectionTitle}" Margin="0,4,0,6" />
+            <TextBlock Text="@!Binding(DocumentTitle)!" Style="{StaticResource SectionTitle}" Margin="0,4,0,6" />
             <TextBlock Text="@!Binding(InfoText)!" FontFamily="Cascadia Mono, Consolas, MS Gothic" TextWrapping="Wrap" />
-            <TextBlock Text="プレビューで除外した内容" Style="{StaticResource SectionTitle}" />
+            <TextBlock Text="@!Binding(RemovedTitle)!" Style="{StaticResource SectionTitle}" />
             <TextBlock Text="@!Binding(RemovedText)!" TextWrapping="Wrap" />
-            <TextBlock Text="プレビューの安全性" Style="{StaticResource SectionTitle}" />
+            <TextBlock Text="@!Binding(SafetyTitle)!" Style="{StaticResource SectionTitle}" />
             <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap"
-                       Text="プレビューは QuickLook の中でドキュメントを読み込むため、WPF の表示用の型だけを許可し、コードを実行し得るもの (イベント ハンドラー、x:Class、x:Code、x:Static、データ プロバイダー、独自の型) と、外部のファイル・URL・ネットワーク共有を参照するもの (画像やフォントのソース、リンク先など) を取り除いてから表示します。独自のコントロールは名前付きの枠で表示します。Binding はデータなしで表示します。" />
+                       Text="@!Binding(SafetyText)!" />
           </StackPanel>
         </ScrollViewer>
       </TabItem>

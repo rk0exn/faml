@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English text of the extension (Visual Studio in English); the manifest's own text is Japanese, the preferred language. -->
+<VsixLanguagePack Version="1.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema-lp/2010">
+  <LocalizedName>FAML Tools</LocalizedName>
+  <LocalizedDescription>FAML editor for WPF: FAML syntax coloring and diagnostics, a live preview in the Visual Studio XAML designer (FAML is converted to XAML internally), WPF IntelliSense in .faml files, and a FAML WPF project template.</LocalizedDescription>
+</VsixLanguagePack>

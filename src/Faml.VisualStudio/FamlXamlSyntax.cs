@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Security;
 using System.Text;
 using System.Text.RegularExpressions;
+using static FamlText;
 
 namespace Faml.VisualStudio
 {
@@ -55,7 +56,7 @@ namespace Faml.VisualStudio
                     if (end != null)
                     {
                         int stop = input.IndexOf(end, i, StringComparison.Ordinal);
-                        if (stop < 0) throw new FamlSyntaxException("Unterminated XML comment, CDATA section or processing instruction.", i, input.Length - i);
+                        if (stop < 0) throw new FamlSyntaxException(L("XML コメント、CDATA セクションまたは処理命令が閉じていません。", "Unterminated XML comment, CDATA section or processing instruction."), i, input.Length - i);
                         stop += end.Length;
                         result.Append(input, i, stop - i);
                         i = stop;
@@ -73,7 +74,7 @@ namespace Faml.VisualStudio
                 if (c == '"' || c == '\'')
                 {
                     int close = input.IndexOf(c, i + 1);
-                    if (close < 0) throw new FamlSyntaxException("Unterminated attribute value.", i, input.Length - i);
+                    if (close < 0) throw new FamlSyntaxException(L("属性値が閉じていません。", "Unterminated attribute value."), i, input.Length - i);
                     string value = input.Substring(i + 1, close - i - 1);
                     string converted = ConvertAttributeValue(value) ?? ConvertLiteral(value);
                     if (converted == null) result.Append(input, i, close - i + 1);
@@ -92,15 +93,15 @@ namespace Faml.VisualStudio
                     int start = ++i;
                     while (i < input.Length && !char.IsWhiteSpace(input[i]) && input[i] != '=' && input[i] != '>' && input[i] != '/') i++;
                     string name = input.Substring(start, i - start);
-                    if (!NamespaceName.IsMatch(name)) throw new FamlSyntaxException("Invalid namespace directive @" + name + ".", directiveStart, i - directiveStart);
+                    if (!NamespaceName.IsMatch(name)) throw new FamlSyntaxException(L($"名前空間ディレクティブ @{name} が無効です。", $"Invalid namespace directive @{name}."), directiveStart, i - directiveStart);
                     while (i < input.Length && char.IsWhiteSpace(input[i])) i++;
-                    if (i >= input.Length) throw new FamlSyntaxException("Missing namespace directive value.", directiveStart, i - directiveStart);
+                    if (i >= input.Length) throw new FamlSyntaxException(L("名前空間ディレクティブの値がありません。", "Missing namespace directive value."), directiveStart, i - directiveStart);
                     string value;
                     if (input[i] == '"' || input[i] == '\'')
                     {
                         char q = input[i];
                         int close = input.IndexOf(q, i + 1);
-                        if (close < 0) throw new FamlSyntaxException("Unterminated namespace directive value.", directiveStart, input.Length - directiveStart);
+                        if (close < 0) throw new FamlSyntaxException(L("名前空間ディレクティブの値が閉じていません。", "Unterminated namespace directive value."), directiveStart, input.Length - directiveStart);
                         value = input.Substring(i + 1, close - i - 1);
                         i = close + 1;
                     }
@@ -109,7 +110,7 @@ namespace Faml.VisualStudio
                         int valueStart = i;
                         while (i < input.Length && !char.IsWhiteSpace(input[i]) && input[i] != '>' && !(input[i] == '/' && i + 1 < input.Length && input[i + 1] == '>')) i++;
                         value = input.Substring(valueStart, i - valueStart);
-                        if (value.Length == 0) throw new FamlSyntaxException("Missing namespace directive value.", directiveStart, i - directiveStart);
+                        if (value.Length == 0) throw new FamlSyntaxException(L("名前空間ディレクティブの値がありません。", "Missing namespace directive value."), directiveStart, i - directiveStart);
                     }
                     if (value == "!(this.namespace)")
                     {
@@ -254,10 +255,10 @@ namespace Faml.VisualStudio
         private static string FindClassNamespace(string input, int position, int length)
         {
             var match = ClassAttribute.Match(input);
-            if (!match.Success) throw new FamlSyntaxException("!(this.namespace) requires an x:Class attribute.", position, length);
+            if (!match.Success) throw new FamlSyntaxException(L("!(this.namespace) には x:Class 属性が必要です。", "!(this.namespace) requires an x:Class attribute."), position, length);
             string className = match.Groups["v"].Value;
             int dot = className.LastIndexOf('.');
-            if (dot <= 0) throw new FamlSyntaxException("!(this.namespace) requires a namespace-qualified x:Class.", position, length);
+            if (dot <= 0) throw new FamlSyntaxException(L("!(this.namespace) には名前空間で修飾された x:Class が必要です。", "!(this.namespace) requires a namespace-qualified x:Class."), position, length);
             return className.Substring(0, dot);
         }
 
@@ -409,7 +410,7 @@ namespace Faml.VisualStudio
                     if (oldEnd < regionEnd) { newEnd += regionEnd - oldEnd; oldEnd = regionEnd; }
                     touched++;
                 }
-                if (newStart < 0 || newEnd > newRegion.Length || newEnd < newStart) return FamlDesignerMapping.Reject("a change could not be aligned with the FAML");
+                if (newStart < 0 || newEnd > newRegion.Length || newEnd < newStart) return FamlDesignerMapping.Reject(L("変更箇所を FAML に対応付けられませんでした", "a change could not be aligned with the FAML"));
                 string text = newRegion.Substring(newStart, newEnd - newStart);
                 if (touched == 1) text = FamlXamlSyntax.ToFamlAttributeValue(text) ?? text;
                 int famlStart = ToFaml(oldStart), famlEnd = ToFaml(oldEnd);
@@ -419,12 +420,12 @@ namespace Faml.VisualStudio
             }
             if (changes.Count == 0) return FamlDesignerMapping.None;
             if (replacedRegions >= 2 && replacedFaml * 2 > Faml.Length)
-                return FamlDesignerMapping.Reject($"the designer rewrote most of the document ({replacedRegions} FAML-only regions)");
+                return FamlDesignerMapping.Reject(L($"デザイナーが文書の大部分を書き換えました (FAML 固有の領域 {replacedRegions} 個)", $"the designer rewrote most of the document ({replacedRegions} FAML-only regions)"));
             string newFaml = FamlTextChange.Apply(Faml, changes);
             string roundTrip;
             try { roundTrip = FamlXamlSyntax.Convert(newFaml).Xaml; }
-            catch (FamlSyntaxException ex) { return FamlDesignerMapping.Reject("the result is not valid FAML: " + ex.Message); }
-            if (NormalizeLineBreaks(roundTrip) != NormalizeLineBreaks(newXaml)) return FamlDesignerMapping.Reject("the result does not convert back to the designer's XAML");
+            catch (FamlSyntaxException ex) { return FamlDesignerMapping.Reject(L("結果が有効な FAML ではありません: ", "the result is not valid FAML: ") + ex.Message); }
+            if (NormalizeLineBreaks(roundTrip) != NormalizeLineBreaks(newXaml)) return FamlDesignerMapping.Reject(L("結果をデザイナーの XAML に戻せません", "the result does not convert back to the designer's XAML"));
             return new FamlDesignerMapping(changes, newFaml, null);
         }
 

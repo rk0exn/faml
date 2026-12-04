@@ -1,4 +1,5 @@
 using System.Windows.Controls;
+using static FamlText;
 
 namespace QuickLook.Plugin.FAMLViewer
 {
@@ -14,12 +15,14 @@ namespace QuickLook.Plugin.FAMLViewer
             DataContext = new ViewerModel(document, preview);
             PreviewHost.Content = preview.Content;
             // The source views are built when their tab is first shown (highlighting a large file takes time).
-            _createFaml = () => CodeView.Create(document.SourceTruncated ? document.Faml + "\n\n… (以降は省略)" : document.Faml, palette);
+            _createFaml = () => CodeView.Create(document.SourceTruncated ? document.Faml + L("\n\n… (以降は省略)", "\n\n… (truncated)") : document.Faml, palette);
             _createXaml = () => document.Xaml != null
                 ? CodeView.Create(document.Xaml, palette)
                 : new TextBlock
                 {
-                    Text = document.TooLarge ? "ファイルが大きいため変換していません。" : "FAML の構文エラーのため変換できません。",
+                    Text = document.TooLarge
+                        ? L("ファイルが大きいため変換していません。", "The file is too large to convert.")
+                        : L("FAML の構文エラーのため変換できません。", "The FAML cannot be converted because of a syntax error."),
                     Margin = new System.Windows.Thickness(12), Foreground = palette.Muted,
                 };
             Tabs.SelectionChanged += (s, e) => { if (e.Source == Tabs) CreateSelected(); };

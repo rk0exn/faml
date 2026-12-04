@@ -1,5 +1,6 @@
 using System.Text;
 using System.Xml;
+using static FamlText;
 
 // Faml.Compiler [--backend wpf|wpf-fsharp] [--references <file>] [--assembly <name>] (<input.faml> <output> | --batch <file>)
 //   --references: a file listing the project's reference assemblies, one path per line (written by the build). The
@@ -7,10 +8,13 @@ using System.Xml;
 //                 WPF runtime is used.
 //   --assembly:   the assembly the markup is compiled into: relative image, font and dictionary locations resolve
 //                 against pack://application:,,,/<assembly>;component/<folder>/, as XAML resolves them.
+//   --language:   ja or en, the language of the messages (default: FAML_LANGUAGE, else English for an English UI
+//                 language and Japanese otherwise).
 //   --batch:      a file with one "input|output[|folder]" line per file (folder: the markup's folder in the project,
 //                 for its base URI): all files are compiled by this one process, sharing the reference metadata (the
 //                 build passes every out-of-date .faml of a project at once).
 // Errors are reported as input(line,column): error FAML001: message (the MSBuild/Visual Studio canonical form).
+FamlText.Utf8WhenRedirected();
 string backend = "wpf";
 string? references = null, batch = null, assembly = null;
 var positional = new List<string>();
@@ -20,14 +24,15 @@ for (int i = 0; i < args.Length; i++)
     else if (args[i] == "--references" && i + 1 < args.Length) references = args[++i];
     else if (args[i] == "--batch" && i + 1 < args.Length) batch = args[++i];
     else if (args[i] == "--assembly" && i + 1 < args.Length) assembly = args[++i];
+    else if (args[i] == "--language" && i + 1 < args.Length) FamlText.Set(args[++i]);
     else positional.Add(args[i]);
 }
 if (batch == null ? positional.Count != 2 : positional.Count != 0)
 {
-    Console.Error.WriteLine("usage: Faml.Compiler [--backend wpf|wpf-fsharp] [--references <file>] (<input.faml> <output.g.cs> | --batch <file>)");
+    Console.Error.WriteLine(L("使い方: Faml.Compiler [--backend wpf|wpf-fsharp] [--references <ファイル>] [--language ja|en] (<入力.faml> <出力.g.cs> | --batch <ファイル>)", "usage: Faml.Compiler [--backend wpf|wpf-fsharp] [--references <file>] [--language ja|en] (<input.faml> <output.g.cs> | --batch <file>)"));
     return 2;
 }
-if (backend is not ("wpf" or "wpf-fsharp")) { Console.Error.WriteLine($"error FAML001: Unknown backend '{backend}'."); return 2; }
+if (backend is not ("wpf" or "wpf-fsharp")) { Console.Error.WriteLine(L($"error FAML001: バックエンド '{backend}' は定義されていません。", $"error FAML001: Unknown backend '{backend}'.")); return 2; }
 
 List<(string Input, string Output, string Folder)> files;
 try
@@ -93,7 +98,7 @@ static string Diagnostic(string input, Exception ex)
         var m = System.Text.RegularExpressions.Regex.Match(message, @"^line (\d+), column (\d+): (.*)$", System.Text.RegularExpressions.RegexOptions.Singleline);
         if (m.Success) { line = int.Parse(m.Groups[1].Value); column = int.Parse(m.Groups[2].Value); message = m.Groups[3].Value; }
     }
-    else if (ex is not (IOException or UnauthorizedAccessException)) message = $"Internal compiler error ({ex.GetType().Name}): {message}";
+    else if (ex is not (IOException or UnauthorizedAccessException)) message = L($"コンパイラーの内部エラー ({ex.GetType().Name}): {message}", $"Internal compiler error ({ex.GetType().Name}): {message}");
     string location = line > 0 ? $"({line},{Math.Max(1, column)})" : "";
     return $"{input}{location}: error FAML001: {message}";
 }

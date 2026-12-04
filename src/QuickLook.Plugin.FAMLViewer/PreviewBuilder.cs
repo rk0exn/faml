@@ -12,6 +12,7 @@ using System.Windows.Media;
 using System.Windows.Media.Effects;
 using System.Xml.Linq;
 using Faml.VisualStudio;
+using static FamlText;
 
 namespace QuickLook.Plugin.FAMLViewer
 {
@@ -28,8 +29,8 @@ namespace QuickLook.Plugin.FAMLViewer
     {
         public static PreviewResult Build(FamlDocument document, Palette palette)
         {
-            if (document.TooLarge) return new PreviewResult { Message = "ファイルが大きいため、プレビューは省略しました (ソースは FAML タブで表示できます)。" };
-            if (document.ConversionError != null) return new PreviewResult { Message = "FAML の構文エラーのため、プレビューできません。\n" + document.ConversionError };
+            if (document.TooLarge) return new PreviewResult { Message = L("ファイルが大きいため、プレビューは省略しました (ソースは FAML タブで表示できます)。", "The file is too large to preview (the source is shown on the FAML tab).") };
+            if (document.ConversionError != null) return new PreviewResult { Message = L("FAML の構文エラーのため、プレビューできません。\n", "The FAML cannot be previewed because of a syntax error.\n") + document.ConversionError };
             var result = new PreviewResult();
             try
             {
@@ -45,10 +46,10 @@ namespace QuickLook.Plugin.FAMLViewer
                 foreach (var removed in appRemoved) result.Sanitized.Removed.Add("App.faml: " + removed);
                 object loaded = SafeXamlPreview.Load(result.Sanitized);
                 FrameworkElement content = loaded is ResourceDictionary dictionary
-                    ? Gallery(dictionary, palette, document.IsApplication ? "アプリケーション リソース" : "リソース ディクショナリ")
+                    ? Gallery(dictionary, palette, document.IsApplication ? L("アプリケーション リソース", "Application resources") : L("リソース ディクショナリ", "Resource dictionary"))
                     : loaded is FrameworkElement element ? Frame(element, result.Sanitized)
                     : null;
-                if (content == null) return new PreviewResult { Message = $"{loaded?.GetType().Name ?? "このドキュメント"} は表示できる要素ではありません。", Sanitized = result.Sanitized };
+                if (content == null) return new PreviewResult { Message = L($"{loaded?.GetType().Name ?? "このドキュメント"} は表示できる要素ではありません。", $"{loaded?.GetType().Name ?? "This document"} is not an element that can be displayed."), Sanitized = result.Sanitized };
                 // Isolated from QuickLook: no inherited data context, no input (popups, tooltips, menus, focus).
                 content.DataContext = null;
                 content.IsHitTestVisible = false;
@@ -69,7 +70,8 @@ namespace QuickLook.Plugin.FAMLViewer
             catch (Exception ex)
             {
                 result.Content = null;
-                result.Message = "このドキュメントはプレビューで読み込めませんでした (ソースは FAML / XAML タブで表示できます)。\n" + Describe(ex);
+                result.Message = L("このドキュメントはプレビューで読み込めませんでした (ソースは FAML / XAML タブで表示できます)。\n",
+                    "This document could not be loaded for the preview (the source is shown on the FAML / XAML tabs).\n") + Describe(ex);
             }
             return result;
         }
@@ -133,7 +135,7 @@ namespace QuickLook.Plugin.FAMLViewer
 
         private static void AddSection(StackPanel panel, ResourceDictionary dictionary, Palette palette, string title, int depth)
         {
-            panel.Children.Add(new TextBlock { Text = $"{title} ({dictionary.Count} 件)", FontSize = depth == 0 ? 15 : 13, FontWeight = FontWeights.SemiBold, Foreground = palette.Text, Margin = new Thickness(0, depth == 0 ? 0 : 14, 0, 8) });
+            panel.Children.Add(new TextBlock { Text = L($"{title} ({dictionary.Count} 件)", $"{title} ({dictionary.Count})"), FontSize = depth == 0 ? 15 : 13, FontWeight = FontWeights.SemiBold, Foreground = palette.Text, Margin = new Thickness(0, depth == 0 ? 0 : 14, 0, 8) });
             var wrap = new WrapPanel();
             var nested = new List<KeyValuePair<string, ResourceDictionary>>();
             foreach (var entry in dictionary.Keys.Cast<object>().Select(k => new { Key = k, Value = dictionary[k] })
@@ -143,7 +145,7 @@ namespace QuickLook.Plugin.FAMLViewer
                 wrap.Children.Add(Card(KeyText(entry.Key), entry.Value, palette));
             }
             panel.Children.Add(wrap);
-            foreach (var merged in dictionary.MergedDictionaries) AddSection(panel, merged, palette, "統合されたディクショナリ", depth + 1);
+            foreach (var merged in dictionary.MergedDictionaries) AddSection(panel, merged, palette, L("統合されたディクショナリ", "Merged dictionary"), depth + 1);
             foreach (var pair in nested) AddSection(panel, pair.Value, palette, pair.Key, depth + 1);
         }
 
@@ -177,10 +179,10 @@ namespace QuickLook.Plugin.FAMLViewer
                     && !style.TargetType.IsAbstract && style.TargetType.GetConstructor(Type.EmptyTypes) != null && Array.IndexOf(SampleTypes, style.TargetType) >= 0)
                 {
                     var element = (FrameworkElement)Activator.CreateInstance(style.TargetType);
-                    if (element is ContentControl content) content.Content = "サンプル";
-                    if (element is TextBlock text) text.Text = "サンプル テキスト Aa";
-                    if (element is TextBox box) box.Text = "入力";
-                    if (element is ItemsControl items && !(element is TabControl)) { items.Items.Add("項目 1"); items.Items.Add("項目 2"); if (element is Selector selector) selector.SelectedIndex = 0; }
+                    if (element is ContentControl content) content.Content = L("サンプル", "Sample");
+                    if (element is TextBlock text) text.Text = L("サンプル テキスト Aa", "Sample text Aa");
+                    if (element is TextBox box) box.Text = L("入力", "Input");
+                    if (element is ItemsControl items && !(element is TabControl)) { items.Items.Add(L("項目 1", "Item 1")); items.Items.Add(L("項目 2", "Item 2")); if (element is Selector selector) selector.SelectedIndex = 0; }
                     if (element is RangeBase range) { range.Maximum = 100; range.Value = 60; }
                     if (element is Border border) { border.MinHeight = 30; border.Child = new TextBlock { Text = "Border", Margin = new Thickness(4) }; }
                     element.Style = style;

@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
+using static FamlText;
 
 // A type named in markup: its C# name and, when the type system knows it, its metadata. Types the type system does
 // not know (types of the project being compiled, for the command-line compiler) are compiled the way FAML 1.x did:
@@ -78,9 +79,9 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
     {
         using var reader=XmlReader.Create(new StringReader(Normal(input)),new XmlReaderSettings { DtdProcessing=DtdProcessing.Prohibit,XmlResolver=null });
         var doc=XDocument.Load(reader,LoadOptions.SetLineInfo|LoadOptions.PreserveWhitespace);
-        var root=doc.Root ?? throw new FamlException("Document must have a root element.");
-        var full=(string?)root.Attribute(XName.Get("Class",X)) ?? throw Err(root,"Root requires x:Class.");
-        var parts=full.Split('.'); if(parts.Any(p=>!Ident(p))) throw Err(root,"Invalid x:Class.");
+        var root=doc.Root ?? throw new FamlException(L("ドキュメントにルート要素がありません。", "Document must have a root element."));
+        var full=(string?)root.Attribute(XName.Get("Class",X)) ?? throw Err(root,L("ルート要素には x:Class が必要です。", "Root requires x:Class."));
+        var parts=full.Split('.'); if(parts.Any(p=>!Ident(p))) throw Err(root,L("x:Class が不正です。", "Invalid x:Class."));
         rootClass=parts[^1]; ns=string.Join(".",parts,0,parts.Length-1);
         // x:ClassModifier (as in XAML: public or internal; the VB spellings too). Without it the generated part has no
         // modifier and the code-behind decides.
@@ -98,8 +99,8 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
         bool main=rootIsApplication;
         if(root.Attribute(XName.Get("Main",FamlDirectives)) is { } mainAttribute)
         {
-            if(!rootIsApplication) throw Err(mainAttribute,"faml:Main applies to an Application root.");
-            if(!bool.TryParse(mainAttribute.Value,out main)) throw Err(mainAttribute,"faml:Main must be True or False.");
+            if(!rootIsApplication) throw Err(mainAttribute,L("faml:Main は Application のルート要素にだけ指定できます。", "faml:Main applies to an Application root."));
+            if(!bool.TryParse(mainAttribute.Value,out main)) throw Err(mainAttribute,L("faml:Main には True または False を指定してください。", "faml:Main must be True or False."));
         }
         scopes.Add("this");
         Line("if (__famlInitialized) return;");
@@ -440,14 +441,14 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
         var a=e.Attribute(XName.Get("Async",FamlDirectives));
         if(a==null) return false;
         if(bool.TryParse(a.Value,out bool d)) return d;
-        throw Err(a,"faml:Async must be True or False.");
+        throw Err(a,L("faml:Async には True または False を指定してください。", "faml:Async must be True or False."));
     }
     static bool Deferred(XElement e)
     {
         var a=e.Attribute(XName.Get("Defer",FamlDirectives));
         if(a==null) return false;
         if(bool.TryParse(a.Value,out bool d)) return d;
-        throw Err(a,"faml:Defer must be True or False.");
+        throw Err(a,L("faml:Defer には True または False を指定してください。", "faml:Defer must be True or False."));
     }
     void EmitDeferred(string owner, string assignment, XElement child, TypeRef? target)
     {
@@ -463,10 +464,10 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
 
     TypeRef Type(XName n, XObject at)
     {
-        string local=n.LocalName; if(!Ident(local)) throw Err(at,$"Invalid type name '{local}'.");
+        string local=n.LocalName; if(!Ident(local)) throw Err(at,L($"型名 '{local}' が不正です。", $"Invalid type name '{local}'."));
         string nspace=n.NamespaceName;
         string? assembly=null;
-        if(nspace==P) return types.FindInXmlns(P,local) is { } wpf ? TypeRef.Of(wpf) : throw Err(at,$"Unknown WPF type '{local}'.");
+        if(nspace==P) return types.FindInXmlns(P,local) is { } wpf ? TypeRef.Of(wpf) : throw Err(at,L($"WPF の型 '{local}' が見つかりません。", $"Unknown WPF type '{local}'."));
         if(nspace=="urn:faml:this-namespace") nspace=ns;
         else if(nspace.StartsWith("urn:faml:assembly:",StringComparison.Ordinal)) nspace=nspace[18..];
         else if(nspace.StartsWith("clr-namespace:",StringComparison.Ordinal))
@@ -478,10 +479,10 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
         else if(nspace.Length!=0 && nspace!=X)
         {
             // Any XML namespace a referenced assembly maps with [XmlnsDefinition] (control libraries).
-            return types.FindInXmlns(nspace,local) is { } mapped ? TypeRef.Of(mapped) : throw Err(at,$"Type '{local}' is not defined in XML namespace '{nspace}'.");
+            return types.FindInXmlns(nspace,local) is { } mapped ? TypeRef.Of(mapped) : throw Err(at,L($"型 '{local}' は XML 名前空間 '{nspace}' に定義されていません。", $"Type '{local}' is not defined in XML namespace '{nspace}'."));
         }
-        else throw Err(at,$"Unsupported XML namespace '{nspace}'.");
-        if(nspace.Length!=0 && nspace.Split('.').Any(p=>!Ident(p))) throw Err(at,$"Invalid CLR namespace '{nspace}'.");
+        else throw Err(at,L($"XML 名前空間 '{nspace}' には対応していません。", $"Unsupported XML namespace '{nspace}'."));
+        if(nspace.Length!=0 && nspace.Split('.').Any(p=>!Ident(p))) throw Err(at,L($"CLR 名前空間 '{nspace}' が不正です。", $"Invalid CLR namespace '{nspace}'."));
         // assembly= names the assembly (mscorlib for System types in XAML written for .NET Framework): types are
         // looked up there first and then by namespace, since .NET forwards them to other assemblies.
         var info=types.Find(nspace,local,assembly) ?? types.Find(nspace,local,null);
@@ -492,9 +493,9 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
         s=s.Trim();
         if(s.StartsWith("{x:Type ",StringComparison.Ordinal)&&s.EndsWith('}')) s=s[8..^1].Trim();
         var parts=s.Split(':');
-        if(parts.Length>2 || parts.Any(p=>p.Trim().Length==0)) throw Err(at,$"Invalid type '{s}'.");
+        if(parts.Length>2 || parts.Any(p=>p.Trim().Length==0)) throw Err(at,L($"型 '{s}' が不正です。", $"Invalid type '{s}'."));
         XNamespace? n=parts.Length==2?at.GetNamespaceOfPrefix(parts[0]):at.GetDefaultNamespace();
-        if(n==null) throw Err(at,$"Unknown prefix in '{s}'.");
+        if(n==null) throw Err(at,L($"'{s}' のプレフィックスが定義されていません。", $"Unknown prefix in '{s}'."));
         return Type(n+parts[^1],at);
     }
 
@@ -517,7 +518,7 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
                 var add=owner.StaticMethod("Add"+name+"Handler",2);
                 if(add!=null && owner.StaticFieldOwner(name+"Event") is { } eventOwner)
                     return new Member(name,add.Parameters[1],null,null,owner,new FamlEvent(name,add.Parameters[1],owner),$"{eventOwner.CSharp}.{name}Event",false);
-                throw Err(at,$"'{owner.FullName}' has no attachable property '{name}'.");
+                throw Err(at,L($"'{owner.FullName}' に添付プロパティ '{name}' がありません。", $"'{owner.FullName}' has no attachable property '{name}'."));
             }
             string? dp=owner.StaticFieldOwner(name+"Property") is { } o ? $"{o.CSharp}.{name}Property" : null;
             return new Member(name,valueType,get?.Converter,dp,owner,null,null,set!=null);
@@ -534,7 +535,7 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
             string? dp=type.StaticFieldOwner(name+"Property") is { } o ? $"{o.CSharp}.{name}Property" : null;
             return new Member(name,p.Type,p.Converter,dp,null,null,null,p.CanWrite);
         }
-        throw Err(at,$"'{type.FullName}' has no property or event '{name}'.");
+        throw Err(at,L($"'{type.FullName}' にプロパティまたはイベント '{name}' がありません。", $"'{type.FullName}' has no property or event '{name}'."));
     }
 
     // A dependency property named in markup (Setter.Property, Trigger.Property, TemplateBinding): "Owner.Name" or a
@@ -546,11 +547,11 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
         var i=s.LastIndexOf('.');
         TypeRef owner;
         string name=s[(i+1)..];
-        if(!Ident(name)) throw Err(at,$"Invalid property '{s}'.");
-        if(i>=0) owner=ResolveType(s[..i],at as XElement ?? (at as XAttribute)?.Parent ?? throw Err(at,"Invalid property."));
-        else owner=context ?? throw Err(at,$"Cannot determine dependency property owner for '{s}'.");
+        if(!Ident(name)) throw Err(at,L($"プロパティ '{s}' が不正です。", $"Invalid property '{s}'."));
+        if(i>=0) owner=ResolveType(s[..i],at as XElement ?? (at as XAttribute)?.Parent ?? throw Err(at,L("プロパティが不正です。", "Invalid property.")));
+        else owner=context ?? throw Err(at,L($"'{s}' の依存関係プロパティの所有者を特定できません。", $"Cannot determine dependency property owner for '{s}'."));
         if(owner.Info==null) return ($"{owner.Name}.{name}Property",null,null);
-        var field=owner.Info.StaticFieldOwner(name+"Property") ?? throw Err(at,$"'{owner.Info.FullName}' has no dependency property '{name}'.");
+        var field=owner.Info.StaticFieldOwner(name+"Property") ?? throw Err(at,L($"'{owner.Info.FullName}' に依存関係プロパティ '{name}' がありません。", $"'{owner.Info.FullName}' has no dependency property '{name}'."));
         if(owner.Info.Property(name) is { } p) return ($"{field.CSharp}.{name}Property",p.Type,p.Converter);
         var get=owner.Info.StaticMethod("Get"+name,1);
         return ($"{field.CSharp}.{name}Property",get?.ReturnType,get?.Converter);
@@ -562,21 +563,21 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
         s=s.Trim();
         var i=s.LastIndexOf('.');
         string name=s[(i+1)..];
-        if(!Ident(name)) throw Err(at,$"Invalid routed event '{s}'.");
-        var owner=i>=0 ? ResolveType(s[..i],at) : context ?? throw Err(at,$"Cannot determine routed event owner for '{s}'.");
+        if(!Ident(name)) throw Err(at,L($"ルーティング イベント '{s}' が不正です。", $"Invalid routed event '{s}'."));
+        var owner=i>=0 ? ResolveType(s[..i],at) : context ?? throw Err(at,L($"'{s}' のルーティング イベントの所有者を特定できません。", $"Cannot determine routed event owner for '{s}'."));
         if(owner.Info==null) return $"{owner.Name}.{name}Event";
-        var field=owner.Info.StaticFieldOwner(name+"Event") ?? throw Err(at,$"'{owner.Info.FullName}' has no routed event '{name}'.");
+        var field=owner.Info.StaticFieldOwner(name+"Event") ?? throw Err(at,L($"'{owner.Info.FullName}' にルーティング イベント '{name}' がありません。", $"'{owner.Info.FullName}' has no routed event '{name}'."));
         return $"{field.CSharp}.{name}Event";
     }
 
     string StaticMember(string s, XElement at)
     {
         var i=s.LastIndexOf('.');
-        if(i<=0) throw Err(at,$"Invalid x:Static member '{s}'.");
+        if(i<=0) throw Err(at,L($"x:Static のメンバー '{s}' が不正です。", $"Invalid x:Static member '{s}'."));
         var owner=ResolveType(s[..i],at); string member=s[(i+1)..];
-        if(!Ident(member)) throw Err(at,$"Invalid x:Static member '{s}'.");
+        if(!Ident(member)) throw Err(at,L($"x:Static のメンバー '{s}' が不正です。", $"Invalid x:Static member '{s}'."));
         if(owner.Info!=null && owner.Info.StaticPropertyOwner(member)==null && owner.Info.StaticFieldOwner(member)==null)
-            throw Err(at,$"'{owner.Info.FullName}' has no static member '{member}'.");
+            throw Err(at,L($"'{owner.Info.FullName}' に静的メンバー '{member}' がありません。", $"'{owner.Info.FullName}' has no static member '{member}'."));
         return owner.Name+"."+member;
     }
 
@@ -591,7 +592,7 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
         if(named.Success) key=named.Groups["k"].Value.Trim();
         if(Markup(key,"x:Type") is { } type) return $"typeof({ResolveType(type,at).Name})";
         if(Markup(key,"x:Static") is { } member) return StaticMember(member,at);
-        if(key.StartsWith('{')) throw Err(at,$"Unsupported resource key '{key}'.");
+        if(key.StartsWith('{')) throw Err(at,L($"リソース キー '{key}' には対応していません。", $"Unsupported resource key '{key}'."));
         return Lit(key);
     }
     static string? Markup(string s,string kind)
@@ -609,7 +610,7 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
         if(Markup(text,"x:Type") is { } typeName) return $"typeof({ResolveType(typeName,e).Name})";
         if(Markup(text,"StaticResource") is { } key) return typedResource && type!=null && type.FullName!="System.Object" ? $"(({type.CSharp}){Resource(key,e)})" : Resource(key,e);
         if(text.TrimStart().StartsWith("{}",StringComparison.Ordinal)) text=text.TrimStart()[2..];
-        else if(text.TrimStart().StartsWith('{') && text.TrimEnd().EndsWith('}')) throw Err(e,$"Unsupported markup extension '{text}'.");
+        else if(text.TrimStart().StartsWith('{') && text.TrimEnd().EndsWith('}')) throw Err(e,L($"マークアップ拡張 '{text}' には対応していません。", $"Unsupported markup extension '{text}'."));
         if(type==null) return null;
         try
         {
@@ -635,7 +636,7 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
         if(template)
         {
             if(type.Info!=null && !type.Info.Is("System.Windows.FrameworkElement") && !type.Info.Is("System.Windows.FrameworkContentElement"))
-                throw Err(e,$"'{type.Info.FullName}' cannot be a template element (FrameworkElement or FrameworkContentElement required).");
+                throw Err(e,L($"'{type.Info.FullName}' はテンプレートの要素にできません (FrameworkElement または FrameworkContentElement が必要です)。", $"'{type.Info.FullName}' cannot be a template element (FrameworkElement or FrameworkContentElement required)."));
             var name=(string?)e.Attribute(XName.Get("Name",X)) ?? (string?)e.Attribute("Name");
             string factoryType = local == "Track" && e.Name.NamespaceName == P ? "global::WPFExtension.FAMLFramework.FamlTrack" : type.Name;
             Line($"var {v} = new global::System.Windows.FrameworkElementFactory(typeof({factoryType}){(name==null?"":", "+Lit(name))});");
@@ -662,15 +663,15 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
         if(text!=null && type.Info!=null && (type.Info.IsValueType || type.Info.FullName=="System.String" || type.Info.Converter!=null))
         {
             if(e.Attributes().Any(a=>!a.IsNamespaceDeclaration && !(a.Name.NamespaceName==X && a.Name.LocalName=="Key") && !Ignorable(a.Name.Namespace) && a.Name.Namespace!=XNamespace.Xml))
-                throw Err(e,"An element with text content takes no attributes other than x:Key.");
-            string literal=Value(text,type.Info,null,local,e,target,false) ?? throw Err(e,"Invalid text content.");
+                throw Err(e,L("テキスト内容を持つ要素には、x:Key 以外の属性を指定できません。", "An element with text content takes no attributes other than x:Key."));
+            string literal=Value(text,type.Info,null,local,e,target,false) ?? throw Err(e,L("テキスト内容が不正です。", "Invalid text content."));
             Line($"{type.Name} {v} = {literal};");
             return v;
         }
         if(type.Info is { } info)
         {
-            if(info.IsAbstract || info.IsInterface) throw Err(e,$"'{info.FullName}' is abstract and cannot be created.");
-            if(!info.HasPublicDefaultConstructor) throw Err(e,$"'{info.FullName}' has no public parameterless constructor.");
+            if(info.IsAbstract || info.IsInterface) throw Err(e,L($"'{info.FullName}' は抽象型のため作成できません。", $"'{info.FullName}' is abstract and cannot be created."));
+            if(!info.HasPublicDefaultConstructor) throw Err(e,L($"'{info.FullName}' にはパラメーターなしの public コンストラクターがありません。", $"'{info.FullName}' has no public parameterless constructor."));
         }
         // A dictionary loaded from Source (BAML) stays a plain ResourceDictionary.
         if(type.Info?.FullName=="System.Windows.ResourceDictionary" && LazyContext && e.Attribute("Source")==null)
@@ -744,7 +745,7 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
             if(a.Name.NamespaceName==FamlDirectives)
             {
                 if(a.Name.LocalName=="Startup" && root && local=="Application") { StartupType(a,v); continue; }
-                if(a.Name.LocalName is not ("Defer" or "Async" or "Main")) throw Err(a,$"Unknown FAML directive '{a.Name.LocalName}'.");
+                if(a.Name.LocalName is not ("Defer" or "Async" or "Main")) throw Err(a,L($"FAML ディレクティブ '{a.Name.LocalName}' は定義されていません。", $"Unknown FAML directive '{a.Name.LocalName}'."));
                 continue;   // handled where the element is attached to its parent
             }
             var prop=a.Name.LocalName;
@@ -754,7 +755,7 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
                 if(prop=="FieldModifier" && (e.Attribute(XName.Get("Name",X))!=null || e.Attribute("Name")!=null)) continue;
                 if(prop=="Key" && KeyAllowed(e)) continue;
                 if(prop=="Name") { Name(a,v,type,template); continue; }
-                throw Err(a,$"Unsupported x:{prop} directive.");
+                throw Err(a,L($"x:{prop} ディレクティブには対応していません。", $"Unsupported x:{prop} directive."));
             }
             // Name is the x:Name of types that declare it as their runtime name ([RuntimeNameProperty]: FrameworkElement,
             // FrameworkContentElement, Timeline, ...); elsewhere it is an ordinary property.
@@ -763,7 +764,7 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
             if(prop=="Handler" && a.Name.NamespaceName.Length==0 && type.Is("System.Windows.EventSetter")) { EventSetterHandler(a,v,target); continue; }
             if(local=="Application" && prop=="StartupUri")
             {
-                if(!Regex.IsMatch(a.Value,@"^[A-Za-z_][A-Za-z0-9_]*\.xaml$",RegexOptions.CultureInvariant)) throw Err(a,"StartupUri must be a same-directory XAML class name (e.g. MainWindow.xaml).");
+                if(!Regex.IsMatch(a.Value,@"^[A-Za-z_][A-Za-z0-9_]*\.xaml$",RegexOptions.CultureInvariant)) throw Err(a,L("StartupUri には同じフォルダーの XAML のクラス名 (MainWindow.xaml など) を指定してください。", "StartupUri must be a same-directory XAML class name (e.g. MainWindow.xaml)."));
                 string startup=a.Value[..^5];
                 Line($"{v}.Startup += (__famlSender, __famlArgs) => {{ var window = new global::{(ns.Length==0?"":ns+".")}{startup}(); {v}.MainWindow = window; window.Show(); }};");
                 continue;
@@ -771,12 +772,12 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
             TypeRef? attachedOwner=null; string pname=prop;
             if(prop.Contains('.'))
             {
-                var p=prop.Split('.'); if(p.Length!=2||p.Any(x=>!Ident(x))) throw Err(a,"Invalid attached property.");
+                var p=prop.Split('.'); if(p.Length!=2||p.Any(x=>!Ident(x))) throw Err(a,L("添付プロパティが不正です。", "Invalid attached property."));
                 var ownerNs=a.Name.NamespaceName.Length==0 ? e.GetDefaultNamespace() : a.Name.Namespace;
                 attachedOwner=Type(ownerNs+p[0],a); pname=p[1];
             }
-            else if(a.Name.NamespaceName.Length!=0) throw Err(a,$"Unsupported attribute '{a.Name}'.");
-            if(!Ident(pname)) throw Err(a,"Invalid property name.");
+            else if(a.Name.NamespaceName.Length!=0) throw Err(a,L($"属性 '{a.Name}' には対応していません。", $"Unsupported attribute '{a.Name}'."));
+            if(!Ident(pname)) throw Err(a,L("プロパティ名が不正です。", "Invalid property name."));
             var member=ResolveMember(type,attachedOwner,pname,a);
             if(member!=null) SetMember(a,v,type,member,target,template);
             else LegacyAttribute(a,v,type,attachedOwner,pname,target,template);
@@ -788,15 +789,15 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
     {
         var e=a.Parent!;
         string handler=a.Value.Trim();
-        if(!Ident(handler)) throw Err(a,"Invalid event handler.");
-        if(inAsync) throw Err(a,"Event handlers are not supported in faml:Async resources (they are built without an instance).");
-        string ev=((string?)e.Attribute("Event") ?? throw Err(e,"EventSetter requires Event.")).Trim();
+        if(!Ident(handler)) throw Err(a,L("イベント ハンドラーが不正です。", "Invalid event handler."));
+        if(inAsync) throw Err(a,L("faml:Async のリソースではイベント ハンドラーを使えません (インスタンスなしで構築するため)。", "Event handlers are not supported in faml:Async resources (they are built without an instance)."));
+        string ev=((string?)e.Attribute("Event") ?? throw Err(e,L("EventSetter には Event が必要です。", "EventSetter requires Event."))).Trim();
         int dot=ev.LastIndexOf('.');
-        var owner=dot>=0 ? ResolveType(ev[..dot],e) : target ?? throw Err(e,$"Cannot determine routed event owner for '{ev}'.");
+        var owner=dot>=0 ? ResolveType(ev[..dot],e) : target ?? throw Err(e,L($"'{ev}' のルーティング イベントの所有者を特定できません。", $"Cannot determine routed event owner for '{ev}'."));
         string name=ev[(dot+1)..];
         string handlerType=owner.Info?.Event(name)?.HandlerType.CSharp
             ?? owner.Info?.StaticMethod("Add"+name+"Handler",2)?.Parameters[1].CSharp
-            ?? (owner.Info==null ? "global::System.Windows.RoutedEventHandler" : throw Err(a,$"'{owner.Info.FullName}' has no routed event '{name}'."));
+            ?? (owner.Info==null ? "global::System.Windows.RoutedEventHandler" : throw Err(a,L($"'{owner.Info.FullName}' にルーティング イベント '{name}' がありません。", $"'{owner.Info.FullName}' has no routed event '{name}'.")));
         Line($"{v}.Handler = new {handlerType}(this.{handler});");
     }
 
@@ -841,8 +842,8 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
         bool attached=m.AttachedOwner!=null;
         if(m.IsEvent)
         {
-            if(!Ident(text.Trim())) throw Err(a,"Invalid event handler.");
-            if(inAsync) throw Err(a,"Event handlers are not supported in faml:Async resources (they are built without an instance).");
+            if(!Ident(text.Trim())) throw Err(a,L("イベント ハンドラーが不正です。", "Invalid event handler."));
+            if(inAsync) throw Err(a,L("faml:Async のリソースではイベント ハンドラーを使えません (インスタンスなしで構築するため)。", "Event handlers are not supported in faml:Async resources (they are built without an instance)."));
             string handler=$"new {m.Event!.HandlerType.CSharp}(this.{text.Trim()})";
             if(template)
             {
@@ -867,26 +868,26 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
                 if(template) InInit(v,a,i=>Line($"{i}.{m.Name} = {binding};"));
                 else Line($"{v}.{m.Name} = {binding};");
             }
-            else throw Err(a,$"Binding requires a dependency property; '{m.Name}' is not one.");
+            else throw Err(a,L($"Binding には依存関係プロパティが必要です。'{m.Name}' は依存関係プロパティではありません。", $"Binding requires a dependency property; '{m.Name}' is not one."));
             return;
         }
         if(Markup(text,"DynamicResource") is { } dyn)
         {
-            if(m.Dp==null) throw Err(a,$"DynamicResource requires a dependency property; '{m.Name}' is not one.");
+            if(m.Dp==null) throw Err(a,L($"DynamicResource には依存関係プロパティが必要です。'{m.Name}' は依存関係プロパティではありません。", $"DynamicResource requires a dependency property; '{m.Name}' is not one."));
             if(template) Line($"{v}.SetResourceReference({m.Dp}, {KeyExpression(dyn,e)});");
             else if(type.Is("System.Windows.FrameworkElement") || type.Is("System.Windows.FrameworkContentElement")) Line($"{v}.SetResourceReference({m.Dp}, {KeyExpression(dyn,e)});");
-            else throw Err(a,"DynamicResource requires a FrameworkElement or FrameworkContentElement.");
+            else throw Err(a,L("DynamicResource には FrameworkElement または FrameworkContentElement が必要です。", "DynamicResource requires a FrameworkElement or FrameworkContentElement."));
             return;
         }
         if(Markup(text,"TemplateBinding") is { } tb)
         {
-            if(!template) throw Err(a,"TemplateBinding requires a template.");
-            if(m.Dp==null) throw Err(a,$"TemplateBinding requires a dependency property; '{m.Name}' is not one.");
+            if(!template) throw Err(a,L("TemplateBinding はテンプレートの中でだけ使えます。", "TemplateBinding requires a template."));
+            if(m.Dp==null) throw Err(a,L($"TemplateBinding には依存関係プロパティが必要です。'{m.Name}' は依存関係プロパティではありません。", $"TemplateBinding requires a dependency property; '{m.Name}' is not one."));
             Line($"{v}.SetValue({m.Dp}, new global::System.Windows.TemplateBindingExtension({DependencyProperty(tb,a,target).Dp}));");
             return;
         }
         bool viaDp=m.Dp!=null && (template || Markup(text,"StaticResource")!=null);
-        string value=Value(text,m.Type,m.Converter,m.Name,e,target,!viaDp) ?? throw Err(a,"Invalid value.");
+        string value=Value(text,m.Type,m.Converter,m.Name,e,target,!viaDp) ?? throw Err(a,L("値が不正です。", "Invalid value."));
         if(viaDp) { Line($"{v}.SetValue({m.Dp}, {value});"); return; }
         if(template) { InInit(v,a,i=>Assign(a,i,m,value)); return; }
         Assign(a,v,m,value);
@@ -896,12 +897,12 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
     {
         if(m.AttachedOwner!=null)
         {
-            if(!m.CanWrite) throw Err(at,$"Attached property '{m.AttachedOwner.Name}.{m.Name}' has no setter.");
+            if(!m.CanWrite) throw Err(at,L($"添付プロパティ '{m.AttachedOwner.Name}.{m.Name}' には setter がありません。", $"Attached property '{m.AttachedOwner.Name}.{m.Name}' has no setter."));
             Line($"{m.AttachedOwner.CSharp}.Set{m.Name}({v}, {value});");
         }
         else if(m.CanWrite) Line($"{v}.{m.Name} = {value};");
         else if(m.Dp!=null) Line($"{v}.SetValue({m.Dp}, {value});");
-        else throw Err(at,$"Property '{m.Name}' is read-only.");
+        else throw Err(at,L($"プロパティ '{m.Name}' は読み取り専用です。", $"Property '{m.Name}' is read-only."));
     }
 
     // FAML 1.x attribute compilation for elements whose type the build does not know (types of the project being
@@ -911,7 +912,7 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
         var actualOwner=(attachedOwner??type).Name;
         if(IsEvent(pname))
         {
-            if(template || attachedOwner!=null || !Ident(a.Value)) throw Err(a,"Invalid event handler.");
+            if(template || attachedOwner!=null || !Ident(a.Value)) throw Err(a,L("イベント ハンドラーが不正です。", "Invalid event handler."));
             Line($"{v}.{pname} += this.{a.Value};"); return;
         }
         string? binding=BindingExpression(a.Value,a);
@@ -929,7 +930,7 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
         if(dyn!=null) { Line($"{v}.SetResourceReference({dp}, {KeyExpression(dyn,a.Parent!)});"); return; }
         if(tb!=null)
         {
-            if(!template) throw Err(a,"TemplateBinding requires a template.");
+            if(!template) throw Err(a,L("TemplateBinding はテンプレートの中でだけ使えます。", "TemplateBinding requires a template."));
             Line($"{v}.SetValue({dp}, new global::System.Windows.TemplateBindingExtension({DependencyProperty(tb,a,target).Dp}));"); return;
         }
         if(stat!=null) { Line($"{v}.SetValue({dp}, {Resource(stat,a.Parent!)});"); return; }
@@ -960,13 +961,13 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
 
     void Name(XAttribute a,string v,TypeRef type,bool template)
     {
-        if(!Ident(a.Value)) throw Err(a,"Invalid name.");
+        if(!Ident(a.Value)) throw Err(a,L("名前が不正です。", "Invalid name."));
         if(template) return; // Passed to FrameworkElementFactory constructor, which creates the template namescope.
         bool setName=type.Info==null || type.Info.Property("Name") is { CanWrite: true, Type.FullName: "System.String" };
         // Inside a template instance initializer the name belongs to each instance (no field, no root registration).
         if(initDepth>0) { if(setName) Line($"{v}.Name = {Lit(a.Value)};"); return; }
-        if(inAsync) throw Err(a,"x:Name is not supported in faml:Async resources (they are built off the UI thread).");
-        if(!names.Add(a.Value)) throw Err(a,"Duplicate name.");
+        if(inAsync) throw Err(a,L("faml:Async のリソースでは x:Name を使えません (UI スレッド以外で構築するため)。", "x:Name is not supported in faml:Async resources (they are built off the UI thread)."));
+        if(!names.Add(a.Value)) throw Err(a,L("名前が重複しています。", "Duplicate name."));
         fields.Add((type.Name,a.Value,a.Parent!.Attribute(XName.Get("FieldModifier",X)) is { } modifier ? AccessModifier(modifier,true) : "internal"));
         if(setName) Line($"{v}.Name = {Lit(a.Value)};");
         Line($"this.{a.Value} = {v};");
@@ -987,7 +988,7 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
             "private protected" when field => "private protected",
             _ => null,
         };
-        return modifier ?? throw Err(a,$"Unsupported x:{a.Name.LocalName} '{a.Value}'.");
+        return modifier ?? throw Err(a,L($"x:{a.Name.LocalName} の値 '{a.Value}' には対応していません。", $"Unsupported x:{a.Name.LocalName} '{a.Value}'."));
     }
 
     // faml:Startup="Namespace.Class" on an Application root (the upgrade of a StartupUri; the class may be FAML or XAML):
@@ -996,7 +997,7 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
     void StartupType(XAttribute a,string v)
     {
         string name=a.Value.Trim();
-        if(name.Split('.').Any(p=>!Ident(p))) throw Err(a,"faml:Startup must be a class name (Namespace.Class).");
+        if(name.Split('.').Any(p=>!Ident(p))) throw Err(a,L("faml:Startup にはクラス名 (名前空間.クラス) を指定してください。", "faml:Startup must be a class name (Namespace.Class)."));
         Line($"{v}.Startup += (__famlSender, __famlArgs) => {{ object root = new global::{name}(); if (root is global::System.Windows.Window window) {{ if ({v}.MainWindow == null) {v}.MainWindow = window; window.Show(); }} else {{ var navigation = new global::System.Windows.Navigation.NavigationWindow(); if ({v}.MainWindow == null) {v}.MainWindow = navigation; navigation.Show(); navigation.Navigate(root); }} }};");
     }
 
@@ -1010,22 +1011,22 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
         if(trimmed.StartsWith("@!Binding(",StringComparison.Ordinal)&&trimmed.EndsWith(")!",StringComparison.Ordinal)) args=trimmed[10..^2];
         else if(trimmed=="{Binding}") args="";
         else if(Markup(trimmed,"Binding") is { } inner) args=inner;
-        else if(trimmed.StartsWith("@!",StringComparison.Ordinal)) throw Err(at,"Invalid Binding expression.");
+        else if(trimmed.StartsWith("@!",StringComparison.Ordinal)) throw Err(at,L("Binding の式が不正です。", "Invalid Binding expression."));
         if(args==null) return null;
-        var element=at as XElement ?? at.Parent ?? throw Err(at,"Invalid Binding expression.");
+        var element=at as XElement ?? at.Parent ?? throw Err(at,L("Binding の式が不正です。", "Invalid Binding expression."));
         string path=""; var settings=new List<string>();
         const string Data="global::System.Windows.Data.";
         foreach(string p in SplitArguments(args,at))
         {
             int idx=OptionSeparator(p);
-            if(idx<0) { if(path.Length!=0) throw Err(at,"Multiple Binding paths."); path=Unquote(p); continue; }
+            if(idx<0) { if(path.Length!=0) throw Err(at,L("Binding のパスが複数あります。", "Multiple Binding paths.")); path=Unquote(p); continue; }
             string key=p[..idx].Trim(), val=p[(idx+1)..].Trim();
             switch(key)
             {
-                case "Path": if(path.Length!=0) throw Err(at,"Multiple Binding paths."); path=Unquote(val); break;
+                case "Path": if(path.Length!=0) throw Err(at,L("Binding のパスが複数あります。", "Multiple Binding paths.")); path=Unquote(val); break;
                 case "Mode": settings.Add("Mode = "+EnumOption(val,"BindingMode",["OneWay","TwoWay","OneTime","OneWayToSource","Default"],at)); break;
                 case "UpdateSourceTrigger": settings.Add("UpdateSourceTrigger = "+EnumOption(val,"UpdateSourceTrigger",["PropertyChanged","LostFocus","Explicit","Default"],at)); break;
-                case "ElementName": if(!Regex.IsMatch(val,@"^[A-Za-z_][\w.]*$")) throw Err(at,"Invalid ElementName."); settings.Add("ElementName = "+Lit(val)); break;
+                case "ElementName": if(!Regex.IsMatch(val,@"^[A-Za-z_][\w.]*$")) throw Err(at,L("ElementName が不正です。", "Invalid ElementName.")); settings.Add("ElementName = "+Lit(val)); break;
                 case "RelativeSource": settings.Add("RelativeSource = "+RelativeSourceExpression(val,element)); break;
                 case "Source": settings.Add("Source = "+OptionValue(val,element,null)); break;
                 case "Converter": settings.Add("Converter = "+OptionValue(val,element,"global::System.Windows.Data.IValueConverter",literal:false)); break;
@@ -1036,11 +1037,11 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
                 case "TargetNullValue": settings.Add("TargetNullValue = "+OptionValue(val,element,null)); break;
                 case "XPath": settings.Add("XPath = "+Lit(Unquote(val))); break;
                 case "BindingGroupName": settings.Add("BindingGroupName = "+Lit(Unquote(val))); break;
-                case "Delay": settings.Add("Delay = "+(int.TryParse(val,NumberStyles.Integer,CultureInfo.InvariantCulture,out int delay) && delay>=0 ? delay.ToString(CultureInfo.InvariantCulture) : throw Err(at,"Invalid Binding Delay."))); break;
+                case "Delay": settings.Add("Delay = "+(int.TryParse(val,NumberStyles.Integer,CultureInfo.InvariantCulture,out int delay) && delay>=0 ? delay.ToString(CultureInfo.InvariantCulture) : throw Err(at,L("Binding の Delay が不正です。", "Invalid Binding Delay.")))); break;
                 case "IsAsync" or "NotifyOnSourceUpdated" or "NotifyOnTargetUpdated" or "NotifyOnValidationError" or "ValidatesOnDataErrors"
                     or "ValidatesOnExceptions" or "ValidatesOnNotifyDataErrors" or "BindsDirectlyToSource":
-                    settings.Add(key+" = "+(bool.TryParse(val,out bool flag) ? (flag ? "true" : "false") : throw Err(at,$"Binding {key} must be True or False."))); break;
-                default: throw Err(at,"Unsupported Binding option '"+key+"'.");
+                    settings.Add(key+" = "+(bool.TryParse(val,out bool flag) ? (flag ? "true" : "false") : throw Err(at,L($"Binding の {key} には True または False を指定してください。", $"Binding {key} must be True or False.")))); break;
+                default: throw Err(at,L("Binding のオプション '"+key+"' には対応していません。", "Unsupported Binding option '"+key+"'."));
             }
         }
         string expr="new "+Data+"Binding("+(path.Length==0?"":Lit(path))+")";
@@ -1048,7 +1049,7 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
         return expr;
     }
     static string EnumOption(string value,string type,string[] names,XObject at) =>
-        names.Contains(value) ? "global::System.Windows.Data."+type+"."+value : throw Err(at,$"Invalid Binding {(type=="BindingMode" ? "Mode" : type)} '{value}'.");
+        names.Contains(value) ? "global::System.Windows.Data."+type+"."+value : throw Err(at,L($"Binding の {(type=="BindingMode" ? "Mode" : type)} '{value}' が不正です。", $"Invalid Binding {(type=="BindingMode" ? "Mode" : type)} '{value}'."));
     // Top-level comma-separated arguments: commas inside {...}, (...), [...] or '...' do not separate.
     static List<string> SplitArguments(string args,XObject at)
     {
@@ -1059,10 +1060,10 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
             if(quoted) { if(c=='\\' && i+1<args.Length) i++; else if(c=='\'') quoted=false; continue; }
             if(c=='\'') quoted=true;
             else if(c is '{' or '(' or '[') depth++;
-            else if(c is '}' or ')' or ']') { if(--depth<0) throw Err(at,"Unbalanced Binding expression."); }
+            else if(c is '}' or ')' or ']') { if(--depth<0) throw Err(at,L("Binding の式の括弧または引用符が対応していません。", "Unbalanced Binding expression.")); }
             else if(c==',' && depth==0) { result.Add(args[start..i].Trim()); start=i+1; }
         }
-        if(depth!=0 || quoted) throw Err(at,"Unbalanced Binding expression.");
+        if(depth!=0 || quoted) throw Err(at,L("Binding の式の括弧または引用符が対応していません。", "Unbalanced Binding expression."));
         result.Add(args[start..].Trim());
         return result.Where(x=>x.Length>0).ToList();
     }
@@ -1087,8 +1088,8 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
         if(Markup(v,"StaticResource") is { } key) return cast!=null ? $"(({cast}){Resource(key,at)})" : Resource(key,at);
         if(Markup(v,"x:Static") is { } member) return StaticMember(member,at);
         if(Markup(v,"x:Type") is { } type) return $"typeof({ResolveType(type,at).Name})";
-        if(v.StartsWith('{') && !v.StartsWith("{}",StringComparison.Ordinal)) throw Err(at,$"Unsupported Binding option value '{v}'.");
-        if(!literal) throw Err(at,$"Binding option value '{v}' requires {{StaticResource}} or {{x:Static}}.");
+        if(v.StartsWith('{') && !v.StartsWith("{}",StringComparison.Ordinal)) throw Err(at,L($"Binding のオプションの値 '{v}' には対応していません。", $"Unsupported Binding option value '{v}'."));
+        if(!literal) throw Err(at,L($"Binding のオプションの値 '{v}' には {{StaticResource}} または {{x:Static}} が必要です。", $"Binding option value '{v}' requires {{StaticResource}} or {{x:Static}}."));
         return Lit(Unquote(v));
     }
     // RelativeSource:Self / TemplatedParent / PreviousData, or {RelativeSource Mode, AncestorType=T, AncestorLevel=n}.
@@ -1104,13 +1105,13 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
             string key=part[..idx].Trim(), val=part[(idx+1)..].Trim();
             if(key=="Mode") mode=val;
             else if(key=="AncestorType") ancestorType=$"typeof({ResolveType(val,at).Name})";
-            else if(key=="AncestorLevel") level=int.TryParse(val,NumberStyles.Integer,CultureInfo.InvariantCulture,out int n) && n>0 ? n.ToString(CultureInfo.InvariantCulture) : throw Err(at,"Invalid AncestorLevel.");
-            else throw Err(at,$"Unsupported RelativeSource option '{key}'.");
+            else if(key=="AncestorLevel") level=int.TryParse(val,NumberStyles.Integer,CultureInfo.InvariantCulture,out int n) && n>0 ? n.ToString(CultureInfo.InvariantCulture) : throw Err(at,L("AncestorLevel が不正です。", "Invalid AncestorLevel."));
+            else throw Err(at,L($"RelativeSource のオプション '{key}' には対応していません。", $"Unsupported RelativeSource option '{key}'."));
         }
-        mode??=ancestorType!=null ? "FindAncestor" : throw Err(at,"RelativeSource requires a mode.");
+        mode??=ancestorType!=null ? "FindAncestor" : throw Err(at,L("RelativeSource にはモードが必要です。", "RelativeSource requires a mode."));
         const string R="global::System.Windows.Data.RelativeSource";
         if(mode is "Self" or "TemplatedParent" or "PreviousData" && ancestorType==null && level==null) return R+"."+mode;
-        if(mode!="FindAncestor" || ancestorType==null) throw Err(at,"Invalid RelativeSource.");
+        if(mode!="FindAncestor" || ancestorType==null) throw Err(at,L("RelativeSource が不正です。", "Invalid RelativeSource."));
         return $"new {R}(global::System.Windows.Data.RelativeSourceMode.FindAncestor) {{ AncestorType = {ancestorType}{(level!=null ? ", AncestorLevel = "+level : "")} }}";
     }
 
@@ -1133,12 +1134,12 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
             if(name.Contains('.')) { PropertyElement(parent,child,v,type,target,factory,assigned); continue; }
             if(type.Is("System.Windows.FrameworkTemplate") || type.Info==null && parent.Name.LocalName is "ControlTemplate" or "DataTemplate" or "ItemsPanelTemplate")
             {
-                if(!assigned.Add("VisualTree")) throw Err(child,"A template requires one root.");
+                if(!assigned.Add("VisualTree")) throw Err(child,L("テンプレートのルート要素は 1 つにしてください。", "A template requires one root."));
                 string f=Obj(child,target,true); Line($"{v}.VisualTree = {f};"); continue;
             }
             if(type.Info?.Collection==FamlCollection.Dictionary || type.Info==null && parent.Name.LocalName=="ResourceDictionary")
             {
-                if(factory) throw Err(child,"Resources in template factory elements are not supported.");
+                if(factory) throw Err(child,L("テンプレートの要素では Resources を使えません。", "Resources in template factory elements are not supported."));
                 if(lazyDictionaries.Contains(v) && LazyEntry(child)) { AddLazy(v,child,target,parent==asyncRoot && asyncEntries.TryGetValue(child,out int index) ? index : -1); continue; }
                 if(inAsync && parent==asyncRoot && asyncEntries.TryGetValue(child,out int offered))
                 {
@@ -1159,7 +1160,7 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
             }
             if(factory)
             {
-                if(Deferred(child)) throw Err(child,"faml:Defer applies to the single content of a parent (Content or Child) outside templates.");
+                if(Deferred(child)) throw Err(child,L("faml:Defer は、テンプレートの外で、親の単一の内容 (Content または Child) にだけ指定できます。", "faml:Defer applies to the single content of a parent (Content or Child) outside templates."));
                 string fc=Obj(child,target,true); Line($"{v}.AppendChild({fc});"); continue;
             }
             if(type.Info is { } info) Content(parent,child,v,info,target,assigned);
@@ -1174,9 +1175,9 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
     // next to a LineBreak. Like attribute values, @@ is one literal @.
     void ContentText(XElement parent,XText text,string v,TypeRef type,TypeRef? target,bool factory,HashSet<string> assigned)
     {
-        var info=type.Info ?? throw Err(text,"Text content requires an element type known to the build.");
-        string cp=info.ContentProperty ?? throw Err(text,$"'{info.FullName}' has no content property for text.");
-        var property=info.Property(cp) ?? throw Err(text,$"Content property '{cp}' of '{info.FullName}' was not found.");
+        var info=type.Info ?? throw Err(text,L("テキスト内容には、ビルドが型を知っている要素が必要です。", "Text content requires an element type known to the build."));
+        string cp=info.ContentProperty ?? throw Err(text,L($"'{info.FullName}' にはテキストを受け取る内容プロパティがありません。", $"'{info.FullName}' has no content property for text."));
+        var property=info.Property(cp) ?? throw Err(text,L($"'{info.FullName}' の内容プロパティ '{cp}' が見つかりません。", $"Content property '{cp}' of '{info.FullName}' was not found."));
         bool preserve=PreserveSpace(parent), inlines=InlineContent(type);
         var content=parent.Nodes().Where(n=>n is XText || n is XElement c && !Ignorable(c.Name.Namespace) && !c.Name.LocalName.Contains('.')).ToList();
         static string Collapse(string s)=>Regex.Replace(s,"[ \t\r\n]+"," ");
@@ -1191,23 +1192,23 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
             if(inlines && info.Property("Text") is { CanWrite: true, Type.FullName: "System.String" }) cp="Text";
             else if(inlines)
             {
-                if(factory) throw Err(text,"Text content of an inline element is not supported in templates; use Text.");
+                if(factory) throw Err(text,L("テンプレートではインライン要素のテキスト内容を使えません。Text を使用してください。", "Text content of an inline element is not supported in templates; use Text."));
                 Line($"{v}.{cp}.Add(new global::System.Windows.Documents.Run({Lit(all.Replace("@@","@",StringComparison.Ordinal))}));");
                 return;
             }
             else if(property.Type.Collection==FamlCollection.List)
             {
-                if(factory || property.Type.FullName!="System.Windows.Controls.ItemCollection") throw Err(text,$"Text content of the collection '{cp}' is not supported.");
+                if(factory || property.Type.FullName!="System.Windows.Controls.ItemCollection") throw Err(text,L($"コレクション '{cp}' のテキスト内容には対応していません。", $"Text content of the collection '{cp}' is not supported."));
                 Line($"{v}.{cp}.Add({Lit(all.Replace("@@","@",StringComparison.Ordinal))});");
                 return;
             }
-            if(!assigned.Add(cp)) throw Err(text,$"Property '{cp}' is assigned more than once (an attribute and text content).");
-            var member=ResolveMember(type,null,cp,text) ?? throw Err(text,$"Content property '{cp}' of '{info.FullName}' was not found.");
+            if(!assigned.Add(cp)) throw Err(text,L($"プロパティ '{cp}' が複数回設定されています (属性とテキスト内容)。", $"Property '{cp}' is assigned more than once (an attribute and text content)."));
+            var member=ResolveMember(type,null,cp,text) ?? throw Err(text,L($"'{info.FullName}' の内容プロパティ '{cp}' が見つかりません。", $"Content property '{cp}' of '{info.FullName}' was not found."));
             string literal=all.TrimStart().StartsWith('{') ? "{}"+all : all;   // text is never a markup extension
-            string value=Value(literal,member.Type,member.Converter,member.Name,parent,target,false) ?? throw Err(text,"Invalid text content.");
+            string value=Value(literal,member.Type,member.Converter,member.Name,parent,target,false) ?? throw Err(text,L("テキスト内容が不正です。", "Invalid text content."));
             if(factory)
             {
-                if(member.Dp==null) throw Err(text,$"Text content in templates requires a dependency property; '{cp}' is not one.");
+                if(member.Dp==null) throw Err(text,L($"テンプレートのテキスト内容には依存関係プロパティが必要です。'{cp}' は依存関係プロパティではありません。", $"Text content in templates requires a dependency property; '{cp}' is not one."));
                 Line($"{v}.SetValue({member.Dp}, {value});");
             }
             else Assign(text,v,member,value);
@@ -1216,9 +1217,9 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
         if(!inlines)
         {
             if(string.IsNullOrWhiteSpace(text.Value)) return;
-            throw Err(text,"Text mixed with elements is supported in inline content (TextBlock, Span, Paragraph) only.");
+            throw Err(text,L("要素と混在するテキストは、インラインの内容 (TextBlock、Span、Paragraph) でだけ使えます。", "Text mixed with elements is supported in inline content (TextBlock, Span, Paragraph) only."));
         }
-        if(factory) throw Err(text,"Text mixed with inline elements is not supported in templates.");
+        if(factory) throw Err(text,L("テンプレートでは、インライン要素と混在するテキストを使えません。", "Text mixed with inline elements is not supported in templates."));
         int index=content.IndexOf(text);
         var previous=index>0 ? content[index-1] : null;
         var next=index+1<content.Count ? content[index+1] : null;
@@ -1245,7 +1246,7 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
         if(child.Name.LocalName=="Style" && child.Attribute("TargetType") is { } a) return "typeof("+ResolveType(a.Value,child).Name+")";
         if(child.Name.LocalName is "DataTemplate" or "HierarchicalDataTemplate" && child.Attribute("DataType") is { } dt)
             return "new global::System.Windows.DataTemplateKey(typeof("+ResolveType(dt.Value,child).Name+"))";
-        throw Err(child,"A resource requires x:Key or Style TargetType.");
+        throw Err(child,L("リソースには x:Key が必要です (Style では TargetType でも構いません)。", "A resource requires x:Key or Style TargetType."));
     }
 
     // Lazy creation applies outside faml:Async dictionaries (built off the UI thread, then frozen) and template initializers.
@@ -1283,15 +1284,15 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
         var property=cp!=null ? info.Property(cp) : null;
         if(property!=null && property.Type.Collection==FamlCollection.List)
         {
-            if(Deferred(child)) throw Err(child,"faml:Defer applies to the single content of a parent (Content or Child), not to a collection item.");
+            if(Deferred(child)) throw Err(child,L("faml:Defer は親の単一の内容 (Content または Child) にだけ指定できます。コレクションの項目には指定できません。", "faml:Defer applies to the single content of a parent (Content or Child), not to a collection item."));
             string item=Obj(child,target,false);
             Line($"{v}.{cp}.Add({item});");
             return;
         }
         if(property!=null)
         {
-            if(!assigned.Add(cp!)) throw Err(child,$"Property '{cp}' is assigned more than once (one content child is allowed).");
-            if(!property.CanWrite) throw Err(child,$"Content property '{cp}' of '{info.FullName}' is read-only.");
+            if(!assigned.Add(cp!)) throw Err(child,L($"プロパティ '{cp}' が複数回設定されています (内容の子要素は 1 つだけです)。", $"Property '{cp}' is assigned more than once (one content child is allowed)."));
+            if(!property.CanWrite) throw Err(child,L($"'{info.FullName}' の内容プロパティ '{cp}' は読み取り専用です。", $"Content property '{cp}' of '{info.FullName}' is read-only."));
             if(Deferred(child)) { EmitDeferred(v,$"{v}.{cp} = {{0}};",child,target); return; }
             string cv=Obj(child,target,false);
             Line($"{v}.{cp} = {cv};");
@@ -1299,17 +1300,17 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
         }
         if(info.Is("System.Windows.Markup.IAddChild"))
         {
-            if(Deferred(child)) throw Err(child,"faml:Defer applies to the single content of a parent (Content or Child).");
+            if(Deferred(child)) throw Err(child,L("faml:Defer は親の単一の内容 (Content または Child) にだけ指定できます。", "faml:Defer applies to the single content of a parent (Content or Child)."));
             string cv=Obj(child,target,false);
             Line($"((global::System.Windows.Markup.IAddChild){v}).AddChild({cv});");
             return;
         }
-        throw Err(child,$"'{info.FullName}' does not accept child content.");
+        throw Err(child,L($"'{info.FullName}' は子要素を受け付けません。", $"'{info.FullName}' does not accept child content."));
     }
 
     void LegacyContent(XElement parent,XElement child,string v,TypeRef type,TypeRef? target,HashSet<string> assigned)
     {
-        if(Deferred(child)) throw Err(child,"faml:Defer requires a parent type known to the build.");
+        if(Deferred(child)) throw Err(child,L("faml:Defer には、ビルドが型を知っている親要素が必要です。", "faml:Defer requires a parent type known to the build."));
         // Third-party element of this project: the content model every WPF content container implements (Panel,
         // ContentControl, ItemsControl, Decorator, ...); the C# build and runtime verify the cast.
         string cv=Obj(child,target,false);
@@ -1318,9 +1319,9 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
 
     void PropertyElement(XElement parent,XElement child,string v,TypeRef type,TypeRef? target,bool factory,HashSet<string> assigned)
     {
-        var parts=child.Name.LocalName.Split('.'); if(parts.Length!=2||parts.Any(x=>!Ident(x))) throw Err(child,"Invalid property element.");
+        var parts=child.Name.LocalName.Split('.'); if(parts.Length!=2||parts.Any(x=>!Ident(x))) throw Err(child,L("プロパティ要素が不正です。", "Invalid property element."));
         string prop=parts[1];
-        if(child.Attributes().Any(a=>!a.IsNamespaceDeclaration) || child.Nodes().OfType<XText>().Any(t=>!string.IsNullOrWhiteSpace(t.Value))) throw Err(child,"Invalid property element content.");
+        if(child.Attributes().Any(a=>!a.IsNamespaceDeclaration) || child.Nodes().OfType<XText>().Any(t=>!string.IsNullOrWhiteSpace(t.Value))) throw Err(child,L("プロパティ要素の内容が不正です。", "Invalid property element content."));
         var children=child.Elements().Where(c=>!Ignorable(c.Name.Namespace)).ToArray();
         // Owner: the element's own type (or a base type: <FrameworkElement.Resources>), or an attached property owner.
         TypeRef? attachedOwner=null;
@@ -1328,7 +1329,7 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
         {
             var owner=Type(child.Name.Namespace+parts[0],child);
             if(!(type.Info!=null && owner.Info!=null && type.Info.Is(owner.Info))) attachedOwner=owner;
-            if(attachedOwner!=null && attachedOwner.Info==null && type.Info==null) throw Err(child,$"Property element owner '{parts[0]}' does not match '{parent.Name.LocalName}'.");
+            if(attachedOwner!=null && attachedOwner.Info==null && type.Info==null) throw Err(child,L($"プロパティ要素の所有者 '{parts[0]}' が '{parent.Name.LocalName}' と一致しません。", $"Property element owner '{parts[0]}' does not match '{parent.Name.LocalName}'."));
         }
         var member=ResolveMember(type,attachedOwner,prop,child);
         bool resources=prop=="Resources" && attachedOwner==null;
@@ -1337,7 +1338,7 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
         {
             if(AsyncResources(children[0]))
             {
-                if(factory || v!=rootVar||!rootIsApplication||asyncResources) throw Err(children[0],"faml:Async applies to the ResourceDictionary of Application.Resources.");
+                if(factory || v!=rootVar||!rootIsApplication||asyncResources) throw Err(children[0],L("faml:Async は Application.Resources の ResourceDictionary にだけ指定できます。", "faml:Async applies to the ResourceDictionary of Application.Resources."));
                 asyncRoot=children[0];
                 foreach(var entry in children[0].Elements().Where(c=>!Ignorable(c.Name.Namespace) && !c.Name.LocalName.Contains('.'))) asyncEntries[entry]=asyncEntries.Count;
                 // The background prebuilder: a static method that builds every entry and offers it (see AsyncHelper).
@@ -1358,12 +1359,12 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
             return;
         }
         if(member==null) { LegacyPropertyElement(parent,child,v,type,attachedOwner,prop,children,target,factory,assigned); return; }
-        if(member.IsEvent) throw Err(child,$"'{prop}' is an event; use an attribute.");
+        if(member.IsEvent) throw Err(child,L($"'{prop}' はイベントです。属性で指定してください。", $"'{prop}' is an event; use an attribute."));
         var collection=member.Type.Collection;
         bool replaces=children.Length==1 && member.CanWrite && Type(children[0].Name,children[0]).Info is { } ct && ct.Is(member.Type);
         if(collection!=FamlCollection.None && !replaces)
         {
-            if(children.Any(Deferred)) throw Err(children.First(Deferred),"faml:Defer applies to a single-valued property outside templates (such as Content or Child).");
+            if(children.Any(Deferred)) throw Err(children.First(Deferred),L("faml:Defer は、テンプレートの外で、単一の値のプロパティ (Content、Child など) にだけ指定できます。", "faml:Defer applies to a single-valued property outside templates (such as Content or Child)."));
             void Fill(string target0)
             {
                 string list=member.AttachedOwner!=null ? $"{member.AttachedOwner.CSharp}.Get{prop}({target0})" : $"{target0}.{prop}";
@@ -1389,12 +1390,12 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
             if(factory) InInit(v,child,Fill); else Fill(v);
             return;
         }
-        if(children.Length!=1) throw Err(child,"A scalar property element requires exactly one child.");
-        if(!assigned.Add(prop)) throw Err(child,$"Property '{prop}' is assigned more than once.");
+        if(children.Length!=1) throw Err(child,L("単一の値のプロパティ要素には、子要素を 1 つだけ指定してください。", "A scalar property element requires exactly one child."));
+        if(!assigned.Add(prop)) throw Err(child,L($"プロパティ '{prop}' が複数回設定されています。", $"Property '{prop}' is assigned more than once."));
         var obj0=children[0];
         if(Deferred(obj0))
         {
-            if(factory||member.AttachedOwner!=null||!member.CanWrite) throw Err(obj0,"faml:Defer applies to a single-valued property outside templates (such as Content or Child).");
+            if(factory||member.AttachedOwner!=null||!member.CanWrite) throw Err(obj0,L("faml:Defer は、テンプレートの外で、単一の値のプロパティ (Content、Child など) にだけ指定できます。", "faml:Defer applies to a single-valued property outside templates (such as Content or Child)."));
             EmitDeferred(v,$"{v}.{prop} = {{0}};",obj0,target);
             return;
         }
@@ -1433,12 +1434,12 @@ sealed class WpfCompiler(FamlTypeSystem types, string? baseUri = null)
     {
         bool collection=prop is "RowDefinitions" or "ColumnDefinitions" or "Children" or "Items" or "Inlines" or "GradientStops" or "Triggers" or "Setters" or "MergedDictionaries" or "Columns" or "InputBindings";
         bool resources=prop=="Resources";
-        if(!resources&&!collection&&children.Length!=1) throw Err(child,"A scalar property element requires exactly one child.");
-        if(!resources&&!collection&&!assigned.Add(prop)) throw Err(child,$"Property '{prop}' is assigned more than once.");
+        if(!resources&&!collection&&children.Length!=1) throw Err(child,L("単一の値のプロパティ要素には、子要素を 1 つだけ指定してください。", "A scalar property element requires exactly one child."));
+        if(!resources&&!collection&&!assigned.Add(prop)) throw Err(child,L($"プロパティ '{prop}' が複数回設定されています。", $"Property '{prop}' is assigned more than once."));
         foreach(var obj in children)
         {
-            if(Deferred(obj)) throw Err(obj,"faml:Defer requires a parent type known to the build.");
-            if(factory) throw Err(obj,"Property elements of template elements require a type known to the build.");
+            if(Deferred(obj)) throw Err(obj,L("faml:Defer には、ビルドが型を知っている親要素が必要です。", "faml:Defer requires a parent type known to the build."));
+            if(factory) throw Err(obj,L("テンプレートの要素のプロパティ要素には、ビルドが型を知っている要素が必要です。", "Property elements of template elements require a type known to the build."));
             string cv=Obj(obj,target,false);
             if(resources) Line($"{v}.Resources.Add({ResourceKey(obj)}, {cv});");
             else if(collection) Line($"{v}.{prop}.Add({cv});");

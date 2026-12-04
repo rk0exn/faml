@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using EnvDTE;
 using Microsoft.VisualStudio.TemplateWizard;
+using static FamlText;
 
 namespace Faml.VisualStudio
 {
@@ -11,7 +12,7 @@ namespace Faml.VisualStudio
     /// <c>%LOCALAPPDATA%\Faml\packages</c>, which generated projects use through
     /// <c>RestoreAdditionalProjectSources</c>. The folder does not change when the extension is updated, unlike
     /// the extension's install folder, and works for Visual Studio and command-line restores alike.
-    /// Also supplies <c>$famlversion$</c> (the package version, e.g. 1.5.0-beta.2), <c>$famltargetframework$</c>
+    /// Also supplies <c>$famlversion$</c> (the package version, e.g. 1.5.0-beta.3), <c>$famltargetframework$</c>
     /// (net10.0-windows or net11.0-windows) and <c>$famltoolsetting$</c>: the wizard asks which .NET to use
     /// (<see cref="FamlDotNetDialog"/>; the newest installed SDK is preselected) and writes it as the project's target
     /// framework and as <c>FamlToolDotNetVersion</c> (the .NET of the FAML tools).
@@ -32,19 +33,20 @@ namespace Faml.VisualStudio
             if (runKind == WizardRunKind.AsNewProject && Environment.UserInteractive)
             {
                 var dialog = new FamlDotNetDialog(major, HasSdk(10), HasSdk(11));
-                if (dialog.ShowModal() != true) throw new WizardCancelledException("Project creation was cancelled.");
+                if (dialog.ShowModal() != true) throw new WizardCancelledException(L("プロジェクトの作成を取り消しました。", "Project creation was cancelled."));
                 major = dialog.SelectedDotNet;
             }
             replacementsDictionary["$famltargetframework$"] = $"net{major}.0-windows";
             replacementsDictionary["$famltoolsetting$"] = Environment.NewLine
-                + "    <!-- The .NET of the FAML tools: compiler, source generator, XAML upgrade (10, 11, or Auto for the SDK's). -->" + Environment.NewLine
+                + L("    <!-- FAML ツール (コンパイラ、ソース ジェネレーター、XAML アップグレード) の .NET: 10、11、または SDK に合わせる Auto。 -->",
+                    "    <!-- The .NET of the FAML tools: compiler, source generator, XAML upgrade (10, 11, or Auto for the SDK's). -->") + Environment.NewLine
                 + $"    <FamlToolDotNetVersion>{major}</FamlToolDotNetVersion>";
         }
 
         internal static void PublishPackages()
         {
             string shipped = Path.Combine(Path.GetDirectoryName(typeof(FamlTemplateWizard).Assembly.Location), "Packages");
-            if (!Directory.Exists(shipped)) throw new WizardBackoutException("The FAML extension is missing its Packages folder: " + shipped);
+            if (!Directory.Exists(shipped)) throw new WizardBackoutException(L("FAML 拡張機能の Packages フォルダーがありません: ", "The FAML extension is missing its Packages folder: ") + shipped);
             Directory.CreateDirectory(PackageSource);
             foreach (string package in Directory.GetFiles(shipped, "*.nupkg"))
             {

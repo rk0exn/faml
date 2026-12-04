@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using QuickLook.Common.Helpers;
 using QuickLook.Common.Plugin;
+using static FamlText;
 
 namespace QuickLook.Plugin.FAMLViewer
 {
@@ -44,7 +45,7 @@ namespace QuickLook.Plugin.FAMLViewer
                 // Unreadable file (locked, deleted, access denied) or an unexpected failure: a message, not a crashed viewer.
                 context.ViewerContent = new System.Windows.Controls.TextBlock
                 {
-                    Text = "このファイルを表示できませんでした。\n" + ex.GetType().Name + ": " + ex.Message,
+                    Text = L("このファイルを表示できませんでした。\n", "This file could not be displayed.\n") + ex.GetType().Name + ": " + ex.Message,
                     Margin = new Thickness(16), TextWrapping = TextWrapping.Wrap,
                 };
             }

@@ -1,45 +1,51 @@
 # QuickLook.Plugin.FAMLViewer
 
-A [QuickLook](https://github.com/QL-Win/QuickLook) plugin that previews FAML (`.faml`) files with the space bar. It requires QuickLook 4.5.0 or later and .NET Framework 4.8, which ships with Windows 10 May 2019 Update and later. The viewer UI itself is written in FAML (`ViewerPanel.faml`).
+[English](README.en.md) | 日本語
 
-| Tab | Contents |
+FAML (`.faml`) をスペース キーでプレビューする [QuickLook](https://github.com/QL-Win/QuickLook) のプラグインです。QuickLook 4.5.0 以降と .NET Framework 4.8 (Windows 10 May 2019 Update 以降に標準で搭載) が必要です。ビューアーの UI 自体も FAML (`ViewerPanel.faml`) で書いています。
+
+| タブ | 内容 |
 | --- | --- |
-| Preview | Renders the UI after a safety check. A `Window` is drawn inside a window frame, scaled down to fit. If an `App.faml` sits in the same folder, its resources (styles, brushes) are applied. An `Application` or `ResourceDictionary` is shown as a gallery of its resources (brush swatches, styled sample controls). |
-| FAML | Syntax highlighting with FAML's own constructs (`@xmlns`, `@!Binding(...)!`, `faml:` directives) colored separately. Theme follows the Windows app mode (light / dark). |
-| XAML (converted) | The XAML-compatible conversion, using the same rules as the Visual Studio extension. |
-| Info | Root element, `x:Class`, element and binding counts, use of `faml:Defer` / `faml:Async`, and the list of items the preview removed. |
+| プレビュー | 安全性を確認したうえで UI を表示します。`Window` はウィンドウの枠の中に、収まるように縮小して描画します。同じフォルダーに `App.faml` がある場合は、そのリソース (スタイル、ブラシ) を適用します。`Application` と `ResourceDictionary` は、リソースの一覧 (ブラシの見本、スタイルを適用したコントロールの例) で表示します。 |
+| FAML | FAML 独自の構文 (`@xmlns`、`@!Binding(...)!`、`faml:` の指令) を区別した色分けで表示します。配色は Windows のアプリ モード (ライト／ダーク) に従います。 |
+| XAML (変換後) | XAML 互換構文への変換結果です。Visual Studio 拡張機能と同じ規則で変換します。 |
+| 情報 | ルート要素、`x:Class`、要素と Binding の数、`faml:Defer` / `faml:Async` の使用、プレビューで除外した項目の一覧を表示します。 |
 
-## Installation
+## インストール
 
-1. Get `QuickLook.Plugin.FAMLViewer.qlplugin`, from the release folder's `quicklook/` or this project's `bin\Release\`.
-2. Select the file in Explorer and press the space bar. QuickLook asks whether to install the plugin.
-3. Restart QuickLook.
+1. `QuickLook.Plugin.FAMLViewer.qlplugin` を、リリース フォルダーの `quicklook/` またはこのプロジェクトの `bin\Release\` から入手します。
+2. エクスプローラーでファイルを選択し、スペース キーを押します。QuickLook がプラグインをインストールするかどうかを確認します。
+3. QuickLook を再起動します。
 
-To uninstall, delete `%APPDATA%\pooi.moe\QuickLook\QuickLook.Plugin\QuickLook.Plugin.FAMLViewer` and restart QuickLook.
+アンインストールするには、`%APPDATA%\pooi.moe\QuickLook\QuickLook.Plugin\QuickLook.Plugin.FAMLViewer` を削除して QuickLook を再起動します。
 
-## Preview safety
+## プレビューの安全性
 
-QuickLook can preview any file, including downloads, and the preview loads XAML inside the QuickLook process. Loading XAML as is allows arbitrary method calls through `ObjectDataProvider`, code and types from any assembly through `x:Code`, `x:Static` and `clr-namespace`, and network or share access through image and font sources and UNC paths (which can leak credentials). Before loading, `SafeXamlPreview` removes:
+QuickLook はダウンロードしたファイルを含め、あらゆるファイルをプレビューでき、プレビューは QuickLook のプロセス内で XAML を読み込みます。XAML をそのまま読み込むと、`ObjectDataProvider` による任意のメソッドの呼び出し、`x:Code`、`x:Static`、`clr-namespace` による任意のアセンブリのコードと型の使用、画像やフォントのソースと UNC パスによるネットワークや共有へのアクセス (資格情報が漏れるおそれがあります) が可能になります。`SafeXamlPreview` は、読み込む前に次のものを取り除きます。
 
-| Removed | Examples |
+| 除外するもの | 例 |
 | --- | --- |
-| Types other than the allowed WPF visual types | `ObjectDataProvider`, `XmlDataProvider`, `Window`, `Frame`, `WebBrowser`, `MediaElement`, `SoundPlayerAction`, `FrameworkElementFactory` (and `*.VisualTree`), event-started animations (`EventTrigger`, `BeginStoryboard`, `Storyboard`), custom (`clr-namespace`) types. Custom types in visual containers (panels, decorators, content and items controls, text) are shown as labelled frames; elsewhere they are removed. |
-| Code-related directives and events | `x:Class`, `x:Code`, `x:XData`, `x:Static`, `EventSetter`, event handler attributes (`Click="..."`). |
-| Locations | `Source`, `ImageSource`, `NavigateUri`, `FontUri`, `Icon`, URI, file or UNC values, font-file and cursor-file references, in every syntax: attributes, property elements (`<Image.Source>`), text content (`<FontFamily>\\server\share\#Font</FontFamily>`) and setter values (checked against the type of the property the setter names). |
-| Markup extensions | Everything except `Binding` (without `Source` / `Converter`), `TemplateBinding`, `StaticResource`, `DynamicResource`, `RelativeSource`, `x:Null` and `x:Type` (allowed WPF types only, also in `TargetType` and `DataType`). |
-| References outside the preview | Bindings with `FindAncestor` / `AncestorType`, paths through `Parent`, `ElementName` of a name the document does not define, `<RelativeSource>` elements without a safe mode. |
-| Popups | `IsOpen`, `IsDropDownOpen`, `IsSubmenuOpen` (also as setters). |
-| Namespaces | Everything other than the WPF presentation and XAML namespaces, so `XamlReader` loads no assembly. |
+| 許可した WPF の表示用の型以外の型 | `ObjectDataProvider`、`XmlDataProvider`、`Window`、`Frame`、`WebBrowser`、`MediaElement`、`SoundPlayerAction`、`FrameworkElementFactory` (と `*.VisualTree`)、イベントで開始するアニメーション (`EventTrigger`、`BeginStoryboard`、`Storyboard`)、独自の (`clr-namespace` の) 型。表示用のコンテナー (パネル、デコレーター、コンテンツ コントロールと項目コントロール、テキスト) の中の独自の型は名前付きの枠で表示し、それ以外の場所では取り除きます。 |
+| コードに関わる指令とイベント | `x:Class`、`x:Code`、`x:XData`、`x:Static`、`EventSetter`、イベント ハンドラーの属性 (`Click="..."`)。 |
+| 場所の指定 | `Source`、`ImageSource`、`NavigateUri`、`FontUri`、`Icon`、URI・ファイル・UNC の値、フォント ファイルとカーソル ファイルの参照。属性、プロパティ要素 (`<Image.Source>`)、テキスト内容 (`<FontFamily>\\server\share\#Font</FontFamily>`)、Setter の値 (Setter が指定するプロパティの型で判定) のいずれの書き方でも取り除きます。 |
+| マークアップ拡張 | `Binding` (`Source` / `Converter` なし)、`TemplateBinding`、`StaticResource`、`DynamicResource`、`RelativeSource`、`x:Null`、`x:Type` (許可した WPF の型のみ。`TargetType` と `DataType` でも同様) 以外のすべて。 |
+| プレビューの外への参照 | `FindAncestor` / `AncestorType` を使う Binding、`Parent` を経由するパス、ドキュメントで定義していない名前の `ElementName`、安全なモードを持たない `<RelativeSource>` 要素。 |
+| ポップアップ | `IsOpen`、`IsDropDownOpen`、`IsSubmenuOpen` (Setter を含む)。 |
+| 名前空間 | WPF のプレゼンテーションと XAML の名前空間以外のすべて (`XamlReader` がアセンブリを読み込まないようにするため)。 |
 
-Bindings are displayed without a DataContext (no data), and the preview takes no input (no hit testing, focus or keyboard navigation), so no tooltip, menu or popup opens over the screen. Documents nested more than 256 levels deep and files larger than 2 MB are not previewed (larger files show their source, up to 8 MB). What was removed is listed in the Info tab, under the names as written (for example `Window` / `x:Class`, not the `Border` the preview uses in place of a window) and at their FAML line; removals from a sibling `App.faml` are listed with an `App.faml:` prefix.
+Binding は DataContext なし (データなし) で表示します。プレビューは入力を受け付けない (ヒット テスト、フォーカス、キーボード ナビゲーションなし) ため、ツールヒント、メニュー、ポップアップが画面上に開くことはありません。256 段より深く入れ子になったドキュメントと 2 MB を超えるファイルはプレビューしません (それより大きいファイルは 8 MB までソースを表示します)。除外した内容は「情報」タブに、書かれたとおりの名前 (たとえば、プレビューがウィンドウの代わりに使う `Border` ではなく `Window` / `x:Class`) と FAML の行番号で一覧表示します。同じフォルダーの `App.faml` から除外したものには `App.faml:` を付けて表示します。
 
-## Display and FAML semantics
+## 表示と FAML の意味
 
-- **`@@`:** shown as `@`, as the FAML compiler decodes it. This applies to the preview and the XAML tab; the FAML tab shows the source as is.
-- **Line breaks inside a literal attribute value:** kept as line breaks, as in FAML. The XAML tab shows them as `&#10;`.
-- **Style isolation:** the previewed controls use the document's styles (including those merged from `App.faml`) or the standard WPF theme. QuickLook's own implicit styles are blocked, because they made controls such as buttons disappear.
+- **`@@`:** FAML コンパイラーと同じく `@` として表示します。これはプレビューと XAML タブに適用し、FAML タブはソースをそのまま表示します。
+- **リテラル属性値の中の改行:** FAML と同じく改行として保持します。XAML タブでは `&#10;` と表示します。
+- **スタイルの分離:** プレビューするコントロールには、ドキュメントのスタイル (`App.faml` からマージしたものを含む) または WPF の標準テーマを使います。QuickLook 自身の暗黙のスタイルは、ボタンなどのコントロールが表示されなくなるため遮断しています。
 
-## Build and tests
+## 表示言語
+
+プラグインの表示 (タブ名、情報、メッセージ) は日本語と英語に対応しています。既定は日本語で、Windows の UI の言語が英語の場合は英語になります。環境変数 `FAML_LANGUAGE=ja|en` で指定することもできます。
+
+## ビルドとテスト
 
 ```powershell
 dotnet build src/QuickLook.Plugin.FAMLViewer -c Release      # bin\Release\QuickLook.Plugin.FAMLViewer.qlplugin
@@ -48,13 +54,13 @@ tests/QuickLook.FAMLViewerChecks/bin/Release/net48/QuickLook.FAMLViewerChecks.ex
 tests/QuickLook.FAMLViewerChecks/bin/Release/net48/QuickLook.FAMLViewerChecks.exe show <file.faml> <out.png> dark 0
 ```
 
-- **Reference:** the build references `QuickLook.Common.dll` of an installed QuickLook (`%LOCALAPPDATA%\Programs\QuickLook` or `%ProgramFiles%\QuickLook`; override with `-p:QuickLookDir=`). It is not included in the package.
-- **Checks:** the tests call the plugin through QuickLook's `IViewer` API without starting QuickLook. They check:
-  - file handling;
-  - previews of every `.faml` file in the repository;
-  - that a hostile document runs no code (including a check that a file write by `ObjectDataProvider` does not happen) and that the items listed above are removed, also when written as property elements, text content or setter values;
-  - depth limits, FAML line numbers in the removal list, unreadable files and malformed FAML.
+- **参照:** ビルドは、インストール済みの QuickLook の `QuickLook.Common.dll` (`%LOCALAPPDATA%\Programs\QuickLook` または `%ProgramFiles%\QuickLook`。`-p:QuickLookDir=` で変更できます) を参照します。パッケージには含めません。
+- **検証:** テストは QuickLook を起動せず、QuickLook の `IViewer` API を通じてプラグインを呼び出します。次を確認します。
+  - ファイルの扱い。
+  - リポジトリのすべての `.faml` ファイルのプレビュー。
+  - 悪意のあるドキュメントがコードを実行しないこと (`ObjectDataProvider` によるファイルの書き込みが起きないことの確認を含む)、および上記の項目が、プロパティ要素、テキスト内容、Setter の値として書かれた場合も含めて取り除かれること。
+  - 深さの制限、除外の一覧の FAML の行番号、読み取れないファイル、不正な FAML。
 
-## License
+## ライセンス
 
-QuickLook and `QuickLook.Common` are distributed under GPL-3.0. Before publishing this plugin, check that its distribution terms are compatible with the GPL (QuickLook plugins are generally published under GPL-3.0 or compatible licenses).
+QuickLook と `QuickLook.Common` は GPL-3.0 で配布されています。このプラグインを公開する前に、配布条件が GPL と両立することを確認してください (QuickLook のプラグインは一般に GPL-3.0 または互換のライセンスで公開されています)。

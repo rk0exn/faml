@@ -9,6 +9,8 @@
     <!-- Targets the variant's .NET (10 or 11); build integration restricts this analyzer to a .NET SDK of that version or later. -->
     <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
     <NoWarn>$(NoWarn);RS1041;RS2008</NoWarn>
+    <!-- FamlText (linked compiler source): the language comes from the build, not from the environment. -->
+    <DefineConstants>$(DefineConstants);FAML_GENERATOR</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.Common" Version="4.14.0" PrivateAssets="all" />

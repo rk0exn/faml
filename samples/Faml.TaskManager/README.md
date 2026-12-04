@@ -1,138 +1,140 @@
-# FAML Task Manager: startup time, FAML vs XAML (FAML v1.3.0)
+# FAML Task Manager: FAML と XAML の起動時間の比較 (FAML v1.3.0)
 
-A task manager for WPF built with MVVM. The UI is written once in FAML; the same app is built two ways (FAML and XAML), each for .NET and .NET Framework 4.8.1, so the startup time of FAML and XAML can be compared directly on both runtimes.
+[English](README.en.md) | 日本語
 
-| Project | Contents |
+MVVM で作った WPF のタスク マネージャーです。UI は FAML で一度だけ書き、同じアプリを FAML 版と XAML 版の 2 通りで、それぞれ .NET 版と .NET Framework 4.8.1 版としてビルドします。これにより、両方のランタイムで FAML と XAML の起動時間を直接比較できます。
+
+| プロジェクト | 内容 |
 | --- | --- |
-| `TaskManager.Core` | ViewModels (MVVM), system sampling, the graph control `SparklineGraph`, the title-bar grid `GridNx`, the theme and icon services, and the startup measurement. |
-| `TaskManager.Faml` | FAML build. `App.faml` and `MainWindow.faml` are turned into C# at build time (no BAML). |
-| `TaskManager.Xaml` | XAML build. A normal WPF project (BAML parsed at run time). Its `.xaml` files are generated from the FAML views by `Sync-XamlTwin.ps1` (with the Visual Studio extension's own XAML-compatible conversion, `FamlXamlSyntax.cs`), so do not edit them by hand. |
-| `Shared` | Code-behind shared by both builds (`App.cs`, `MainWindow.cs`). |
-| `TaskManager.StartupBench` | Command-line comparison tool (startup comparison and the core micro-benchmark). |
-| `TaskManager.Core\Compat` | .NET Framework 4.8.1 build only: the newer .NET APIs the shared code uses, supplied as C# 14 extension members (`extension(Math) { Clamp }`, `extension(Stopwatch) { GetElapsedTime }` and so on), so the code is identical on both runtimes. |
+| `TaskManager.Core` | ViewModel (MVVM)、システム情報の取得、グラフのコントロール `SparklineGraph`、タイトル バーのグリッド `GridNx`、テーマとアイコンのサービス、起動時間の測定。 |
+| `TaskManager.Faml` | FAML 版。`App.faml` と `MainWindow.faml` をビルド時に C# に変換します (BAML なし)。 |
+| `TaskManager.Xaml` | XAML 版。通常の WPF プロジェクトです (実行時に BAML を解析)。`.xaml` は `Sync-XamlTwin.ps1` が FAML のビューから生成する (Visual Studio 拡張機能自身の XAML 互換構文への変換、`FamlXamlSyntax.cs` を使用) ため、手で編集しないでください。 |
+| `Shared` | 両方の版で共有するコードビハインド (`App.cs`、`MainWindow.cs`)。 |
+| `TaskManager.StartupBench` | コマンドラインの比較ツール (起動時間の比較とコアのマイクロベンチマーク)。 |
+| `TaskManager.Core\Compat` | .NET Framework 4.8.1 版のみ。共有コードが使う新しい .NET の API を C# 14 の拡張メンバー (`extension(Math) { Clamp }`、`extension(Stopwatch) { GetElapsedTime }` など) として提供し、両方のランタイムで同じコードにします。 |
 
-The two builds share the same ViewModels, code-behind and markup. They differ only in how the UI tree is built, so the measured difference comes from FAML alone.
+2 つの版は ViewModel、コードビハインド、マークアップを共有します。違いは UI ツリーの構築方法だけなので、測定した差は FAML だけによるものです。
 
-## Features
+## 機能
 
-- **Processes:** all processes in one `NtQuerySystemInformation` call, the same method Windows Task Manager uses. Protected processes are included and no process handle is opened. Shows CPU and memory (private working set) as a heat map, plus I/O, threads, handles, priority and session. Supports incremental search (name or PID), sorting that follows changing values (live shaping), a details pane, ending a task (with confirmation), opening the file location and copying details.
-- **Performance:** CPU (overall and 60-sample history per logical processor), memory (in use, available, committed, cached, paged and non-paged pool) and total I/O. The graphs are drawn by `SparklineGraph` in `OnRender`, with no visual tree per sample.
-- **Startup time (FAML vs XAML):** the startup breakdown of the running process, and a comparison that launches the FAML and XAML builds alternately (Release builds, ReadyToRun publishes or the .NET Framework 4.8.1 builds; results can be copied as Markdown).
-- **Title bar:** a custom title bar built on `GridNx` with `WindowChrome`. Drag, double-click to maximize, and the Windows 11 Snap Layouts flyout on the maximize button.
-- **Themes:** light and dark. The Windows app mode is followed at startup, and the toolbar switches theme at run time. Every color goes through `DynamicResource`, so templates follow the switch too. `--theme light|dark` picks one at startup.
-- **Icons:** WinUI 3 glyphs. Segoe Fluent Icons is used if installed, otherwise Segoe MDL2 Assets. If neither is installed, decorative icons are hidden, caption buttons fall back to text, and the app keeps running. Detection reads the font registration in the registry, so the cost is negligible.
-- **Custom controls:** ComboBox (its own template in both themes), Button, TabItem, DataGrid, a slim ScrollBar, and the context menu: ContextMenu, MenuItem and Separator have their own templates (a rounded, shadowed surface; each item a Grid with an icon column, the header and the key gesture), so the system menu's white icon gutter no longer shows in the dark theme.
-- **Keys:** F5 refresh, Pause to pause or resume, Del to end a task.
-- **Dialogs:** no `MessageBox`. Confirmations and errors use `MessageDialog` (written in FAML, `TaskManager.Faml\MessageDialog.faml`; the XAML build gets the generated twin): the same title bar, palette and buttons as the main window in both themes, a warning or error glyph, a heading and details, a red primary button for destructive actions, Enter / Esc, and the system sound. `TaskManager.Core` stays free of windows: the app passes the dialog to `DesktopService` as a delegate.
-- **Application manifest (`Shared\App.manifest`, both builds and both runtimes):** Common Controls v6, per-monitor DPI awareness v2 (`PerMonitorV2`, verified at run time with `GetDpiAwarenessContextForProcess`), and `longPathAware`.
+- **プロセス:** Windows のタスク マネージャーと同じ方法で、`NtQuerySystemInformation` の 1 回の呼び出しですべてのプロセスを取得します。保護されたプロセスも含み、プロセスのハンドルは開きません。CPU とメモリ (プライベート ワーキング セット) をヒート マップで表示し、I/O、スレッド、ハンドル、優先度、セッションも表示します。インクリメンタル検索 (名前または PID)、値の変化に追従する並べ替え (ライブ シェーピング)、詳細ペイン、タスクの終了 (確認あり)、ファイルの場所を開く操作、詳細のコピーに対応します。
+- **パフォーマンス:** CPU (全体と、論理プロセッサごとの 60 サンプルの履歴)、メモリ (使用中、利用可能、コミット済み、キャッシュ済み、ページ プールと非ページ プール)、I/O の合計。グラフは `SparklineGraph` が `OnRender` で描画し、サンプルごとのビジュアル ツリーは作りません。
+- **起動時間 (FAML と XAML):** 実行中のプロセスの起動時間の内訳と、FAML 版と XAML 版を交互に起動する比較 (Release ビルド、ReadyToRun の発行、.NET Framework 4.8.1 版。結果は Markdown としてコピーできます)。
+- **タイトル バー:** `GridNx` と `WindowChrome` による独自のタイトル バー。ドラッグ、ダブルクリックでの最大化、最大化ボタンでの Windows 11 のスナップ レイアウトに対応します。
+- **テーマ:** ライトとダーク。起動時は Windows のアプリ モードに従い、ツール バーで実行中にテーマを切り替えられます。すべての色は `DynamicResource` を経由するため、テンプレートも切り替えに追従します。`--theme light|dark` で起動時のテーマを指定できます。
+- **アイコン:** WinUI 3 のグリフ。Segoe Fluent Icons がインストールされていればそれを、なければ Segoe MDL2 Assets を使います。どちらもない場合は、装飾のアイコンを非表示にし、キャプション ボタンはテキストで表示して、アプリはそのまま動作します。判定はレジストリのフォントの登録を読むだけなので、コストはほぼありません。
+- **独自のコントロール:** ComboBox (両方のテーマで独自のテンプレート)、Button、TabItem、DataGrid、細い ScrollBar、およびコンテキスト メニュー。ContextMenu、MenuItem、Separator は独自のテンプレート (角丸で影付きの面。各項目はアイコンの列、ヘッダー、キー ジェスチャーを持つ Grid) を持つため、ダーク テーマでシステムのメニューの白いアイコン領域が表示されることはありません。
+- **キー:** F5 で更新、Pause で一時停止と再開、Del でタスクを終了します。
+- **ダイアログ:** `MessageBox` は使いません。確認とエラーには `MessageDialog` (FAML で記述、`TaskManager.Faml\MessageDialog.faml`。XAML 版は生成した対の XAML を使用) を使います。両方のテーマでメイン ウィンドウと同じタイトル バー、配色、ボタンを使い、警告またはエラーのグリフ、見出しと詳細、破壊的な操作では赤い主ボタン、Enter / Esc、システムのサウンドに対応します。`TaskManager.Core` はウィンドウに依存しません。アプリがダイアログをデリゲートとして `DesktopService` に渡します。
+- **アプリケーション マニフェスト (`Shared\App.manifest`、両方の版と両方のランタイム):** Common Controls v6、モニターごとの DPI 対応 v2 (`PerMonitorV2`。実行時に `GetDpiAwarenessContextForProcess` で確認)、`longPathAware`。
 
-## Running
+## 実行
 
 ```powershell
 dotnet run --project samples/Faml.TaskManager/TaskManager.Faml -c Release
 dotnet run --project samples/Faml.TaskManager/TaskManager.Xaml -c Release
 ```
 
-## Measuring startup
+## 起動時間の測定
 
 ```powershell
 pwsh samples/Faml.TaskManager/Measure-Startup.ps1 -ReadyToRun -Net481 -Runs 20 -Core 1000
 ```
 
-What the script does:
-- Checks that the XAML views match the FAML views.
-- Builds both builds in Release (and with `-ReadyToRun`, also publishes them with ReadyToRun; `-Net481` also measures the .NET Framework 4.8.1 builds).
-- Launches them alternately (FAML→XAML, then XAML→FAML, and so on), discarding the first two rounds as warm-up.
-- Collects the values each process reports when it renders its first frame (`--startup-probe`).
+スクリプトは次を行います。
+- XAML のビューが FAML のビューと一致することを確認します。
+- 両方の版を Release でビルドします (`-ReadyToRun` では ReadyToRun での発行も行い、`-Net481` では .NET Framework 4.8.1 版も測定します)。
+- 交互に起動し (FAML→XAML、次に XAML→FAML、以下同様)、最初の 2 回をウォームアップとして破棄します。
+- 各プロセスが最初のフレームの描画時に報告する値 (`--startup-probe`) を集計します。
 
-The "Startup time" tab inside the app uses the same comparison.
+アプリ内の「起動時間」タブも同じ比較を使います。
 
-| Metric | What is measured |
+| 指標 | 測定する内容 |
 | --- | --- |
-| Time to first frame | Process start → `ContentRendered`, the time the user waits. |
-| `MainWindow.InitializeComponent` | Building the window's UI tree (FAML: generated C#; XAML: BAML parsing). |
-| App initialization | `App()` → `OnStartup` (app resources, styles, templates). |
-| Show → first frame | ViewModel hookup, template application, layout and rendering. |
-| Runtime startup | Process start → `App()`. The .NET host only, so it should be the same for both; serves as the baseline. |
+| 最初のフレームまで | プロセスの開始 → `ContentRendered`。ユーザーが待つ時間です。 |
+| `MainWindow.InitializeComponent` | ウィンドウの UI ツリーの構築 (FAML: 生成された C#、XAML: BAML の解析)。 |
+| アプリの初期化 | `App()` → `OnStartup` (アプリのリソース、スタイル、テンプレート)。 |
+| 表示 → 最初のフレーム | ViewModel の接続、テンプレートの適用、レイアウトと描画。 |
+| ランタイムの起動 | プロセスの開始 → `App()`。.NET のホストだけなので両者で同じになるはずで、基準として使います。 |
 
-## Results (2026-12-03, FAML v1.3.0)
+## 結果 (2026-12-03、FAML v1.3.0)
 
-Conditions:
-- .NET 11.0.0 and .NET Framework 4.8.1, Windows 11 (10.0.26300), AMD Ryzen 7 7735HS (16 logical processors).
-- 20 launches per build, in alternating order, after discarding 2 warm-up rounds.
-- Medians in milliseconds (raw reports: `results/v1.3-final/`).
-- `COMPLUS_ReadyToRun=0` was set in this machine's user environment. That setting disables the precompiled framework code and makes WPF startup about 3.5 times slower, so the benchmark removes it in the child processes and measures under standard conditions.
+条件:
+- .NET 11.0.0 と .NET Framework 4.8.1、Windows 11 (10.0.26300)、AMD Ryzen 7 7735HS (論理プロセッサ 16)。
+- 各版 20 回の起動を交互の順序で、ウォームアップの 2 回を破棄した後に実施。
+- 中央値 (ミリ秒。元の報告: `results/v1.3-final/`)。
+- このマシンのユーザー環境には `COMPLUS_ReadyToRun=0` が設定されていました。この設定はフレームワークのプリコンパイル済みコードを無効にし、WPF の起動を約 3.5 倍遅くするため、ベンチマークは子プロセスからこの設定を取り除き、標準の条件で測定しています。
 
-| Runtime / build | FAML: first frame | XAML: first frame | Difference | FAML: UI complete | XAML: UI complete |
+| ランタイム / ビルド | FAML: 最初のフレーム | XAML: 最初のフレーム | 差 | FAML: UI 完成 | XAML: UI 完成 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| .NET 11, Release build (JIT) | **758.6** | 885.2 | **−126.7 (−14.3%)** | **826.1** | 916.0 |
-| .NET 11, ReadyToRun publish | **740.0** | 856.5 | **−116.6 (−13.6%)** | **803.5** | 886.0 |
+| .NET 11、Release ビルド (JIT) | **758.6** | 885.2 | **−126.7 (−14.3%)** | **826.1** | 916.0 |
+| .NET 11、ReadyToRun の発行 | **740.0** | 856.5 | **−116.6 (−13.6%)** | **803.5** | 886.0 |
 | .NET Framework 4.8.1 | **516.7** | 524.4 | −7.7 (−1.5%) | 567.9 | 558.4 |
 
-Breakdown (.NET 11 JIT / .NET Framework 4.8.1):
+内訳 (.NET 11 JIT / .NET Framework 4.8.1):
 
-| Phase | FAML | XAML | Difference |
+| フェーズ | FAML | XAML | 差 |
 | --- | ---: | ---: | ---: |
-| App initialization | 23.2 / 21.1 | 59.9 / 23.6 | **−61% / −11%** |
+| アプリの初期化 | 23.2 / 21.1 | 59.9 / 23.6 | **−61% / −11%** |
 | `MainWindow.InitializeComponent` | 231.4 / 119.1 | 272.1 / 139.8 | **−15% / −15%** |
-| Show → first frame | 303.1 / 230.1 | 333.0 / 247.8 | **−9% / −7%** |
-| Runtime startup (baseline) | 187.2 / 103.4 | 183.5 / 94.1 | +4 / +9 ms |
+| 表示 → 最初のフレーム | 303.1 / 230.1 | 333.0 / 247.8 | **−9% / −7%** |
+| ランタイムの起動 (基準) | 187.2 / 103.4 | 183.5 / 94.1 | +4 / +9 ms |
 
-How the gap was widened (each step measured with 10–12 alternating launches before it was kept):
+差を広げた経過 (各段階は、採用する前に 10～12 回の交互起動で測定):
 
-| FAML build | .NET 11: first frame | .NET 11: App init | .NET Framework: first frame | .NET Framework: App init |
+| FAML 版 | .NET 11: 最初のフレーム | .NET 11: アプリの初期化 | .NET Framework: 最初のフレーム | .NET Framework: アプリの初期化 |
 | --- | ---: | ---: | ---: | ---: |
-| v1.3 preview: `faml:Async` builds everything, the UI thread waits | 830 | 77 | 576 | 104 |
-| Lazy resources only (no background thread) | 868 | 29 | 558 | 17 |
-| **Lazy resources + non-blocking background prebuild (final `faml:Async`)** | **784** | **23** | **523** | **18** |
-| XAML (reference) | 916 | 62 | 540 | 24 |
+| v1.3 プレビュー: `faml:Async` がすべてを構築し、UI スレッドが待つ | 830 | 77 | 576 | 104 |
+| リソースの遅延構築のみ (バックグラウンド スレッドなし) | 868 | 29 | 558 | 17 |
+| **リソースの遅延構築 + 待たないバックグラウンドの先行構築 (最終的な `faml:Async`)** | **784** | **23** | **523** | **18** |
+| XAML (参考) | 916 | 62 | 540 | 24 |
 
-Measures tried and rejected (slower):
-- Running the class constructors of every type the markup uses on a background thread (the compiler knows the list): no gain on .NET 11; on .NET Framework, runtime startup +22 ms and window construction +17 ms from contention.
-- Pre-JIT of the application class and its resource builders: .NET Framework first frame +95 ms (the background JIT competes with the UI thread compiling the same methods).
-- On .NET Framework, `FAML_WARMUP=0` (+30 ms first frame, +106 ms UI complete) and `FAML_ASYNC=0` (+38 ms) confirm that both techniques pay off there too.
+試して採用しなかった方法 (遅くなったもの):
+- マークアップが使うすべての型のクラス コンストラクターをバックグラウンド スレッドで実行する (コンパイラーは一覧を知っています): .NET 11 では効果がなく、.NET Framework では競合によりランタイムの起動が +22 ms、ウィンドウの構築が +17 ms。
+- アプリケーション クラスとそのリソースの構築コードの事前 JIT: .NET Framework で最初のフレームが +95 ms (バックグラウンドの JIT が、同じメソッドをコンパイルする UI スレッドと競合するため)。
+- .NET Framework では、`FAML_WARMUP=0` (最初のフレーム +30 ms、UI 完成 +106 ms) と `FAML_ASYNC=0` (+38 ms) により、両方の技術がこちらでも効果があることを確認しています。
 
-Observations:
-- **FAML now wins every phase it controls.** App initialization beats XAML because resources are created on first lookup by compiled methods (XAML defers them too, but parses BAML when they are used), and the ones the UI needs first are usually prebuilt, frozen, by the time it asks.
-- **On .NET Framework the lead is small.** Window construction and rendering are 15% and 7% faster, but .NET Framework has no tiered compilation, so every generated method is compiled fully optimized; that JIT cost offsets most of the gain. The UI-complete time is 9.5 ms behind.
-- Runtime startup (the baseline) differs by 4–9 ms: the FAML build is a larger assembly and starts its background threads in `Main`.
-- Most of the remaining ~0.75 s (.NET 11) is fixed WPF initialization (runtime, theme, fonts, first-time type initialization) that neither FAML nor XAML controls.
+考察:
+- **FAML が制御するすべてのフェーズで FAML が上回るようになりました。** アプリの初期化が XAML より速いのは、リソースを最初の参照時にコンパイル済みのメソッドで作るためです (XAML も遅延しますが、使うときに BAML を解析します)。また、UI が最初に必要とするリソースは、通常、要求の時点で凍結済みの状態で先行構築されています。
+- **.NET Framework では差が小さくなります。** ウィンドウの構築と描画はそれぞれ 15% と 7% 速いものの、.NET Framework には階層型コンパイルがないため、生成されたメソッドはすべて完全に最適化してコンパイルされます。この JIT のコストが効果の大半を相殺し、UI 完成までの時間は 9.5 ms 遅れています。
+- ランタイムの起動 (基準) は 4～9 ms 異なります。FAML 版はアセンブリが大きく、`Main` でバックグラウンド スレッドを起動するためです。
+- 残りの約 0.75 秒 (.NET 11) の大半は、FAML も XAML も制御できない WPF の固定の初期化 (ランタイム、テーマ、フォント、型の初回初期化) です。
 
-### Core speedup (sampling cycle, `--core 1000`)
+### コアの高速化 (取得サイクル、`--core 1000`)
 
-| | Kernel snapshot | ViewModel update | Allocation per cycle | Gen0 GCs (1,000 cycles) |
+| | カーネルのスナップショット | ViewModel の更新 | サイクルごとの割り当て | Gen0 GC (1,000 サイクル) |
 | --- | ---: | ---: | ---: | ---: |
-| Before (managed arrays, LINQ/Dictionary, string per tick) | 3.9 ms | 183–246 µs | 129 KB | 15 |
-| After (`NativeMemory`, `stackalloc`, `unsafe`, reuse, cached strings) | 4.0 ms | 65–80 µs | 1.2–1.4 KB | 0 |
+| 変更前 (マネージド配列、LINQ/Dictionary、更新ごとの文字列) | 3.9 ms | 183–246 µs | 129 KB | 15 |
+| 変更後 (`NativeMemory`、`stackalloc`、`unsafe`、再利用、文字列のキャッシュ) | 4.0 ms | 65–80 µs | 1.2–1.4 KB | 0 |
 
-The kernel snapshot is time spent inside `NtQuerySystemInformation` itself. It is the floor for any implementation, including Windows Task Manager.
+カーネルのスナップショットは `NtQuerySystemInformation` 自体の中で費やす時間です。Windows のタスク マネージャーを含め、どの実装でもこれが下限になります。
 
 
-## Asynchronous and lazy tree construction (FAML v1.3.0)
+## 非同期・遅延のツリー構築 (FAML v1.3.0)
 
-| Technique | Where it is used here | Disable with |
+| 技術 | このサンプルでの使用箇所 | 無効化 |
 | --- | --- | --- |
-| Lazy resources: each resource is compiled into its own method and created on first lookup | Every resource dictionary (automatic) | — |
-| `faml:Async`: a background thread prebuilds the App resources (frozen / sealed) and hands each one over; the UI thread never waits | `App.faml` `<ResourceDictionary faml:Async="True">` | `FAML_ASYNC=0` |
-| `faml:Defer`: build hidden subtrees after the first frame | The contents of the "Performance" and "Startup time" tabs | `FAML_DEFER=0` |
-| Parallel pre-JIT of the generated code | Automatic (generated `Main`) | `FAML_WARMUP=0` |
+| リソースの遅延構築: 各リソースを個別のメソッドにコンパイルし、最初の参照時に作成 | すべてのリソース ディクショナリー (自動) | — |
+| `faml:Async`: バックグラウンド スレッドが App のリソースを先行構築し (凍結／封印)、1 つずつ渡す。UI スレッドは待たない | `App.faml` の `<ResourceDictionary faml:Async="True">` | `FAML_ASYNC=0` |
+| `faml:Defer`: 非表示の部分木を最初のフレームの後に構築 | 「パフォーマンス」タブと「起動時間」タブの内容 | `FAML_DEFER=0` |
+| 生成コードの並列事前 JIT | 自動 (生成された `Main`) | `FAML_WARMUP=0` |
 
-The XAML build uses the same markup but ignores `faml:` (`mc:Ignorable`). To isolate the effect of each technique, pass `--faml-env FAML_ASYNC=0` (and so on) to `TaskManager.StartupBench`.
+XAML 版は同じマークアップを使いますが、`faml:` は無視します (`mc:Ignorable`)。各技術の効果を切り分けるには、`TaskManager.StartupBench` に `--faml-env FAML_ASYNC=0` などを渡します。
 
-## What FAML changes
+## FAML による違い
 
-- **No runtime markup parsing.** XAML reads BAML at run time and builds objects through the reflection-based `System.Xaml` object writer. FAML compiles the same markup into ordinary C# WPF API calls (`new`, property assignments, `SetBinding`, `FrameworkElementFactory`) at build time.
-- **Markup becomes compiled code.** The UI construction code can be precompiled with ReadyToRun along with the app, whereas XAML always pays for parsing at run time.
-- **Errors at build time.** The compiler resolves every type and member from the reference assemblies, so unknown properties, types and invalid values are FAML build errors.
-- **Static knowledge of the whole UI.** Because the compiler knows every resource, type and literal at build time, it can compile resources into lazily run methods and prebuild them in parallel — things a runtime parser can only do after reading the markup.
-- **Syntax.** FAML forms such as `@!Binding(Path, Mode:TwoWay)!` and `@xmlns`, with XAML-compatible syntax also accepted.
+- **実行時のマークアップの解析がありません。** XAML は実行時に BAML を読み、リフレクションに基づく `System.Xaml` のオブジェクト ライターでオブジェクトを作ります。FAML は同じマークアップを、ビルド時に通常の C# の WPF API の呼び出し (`new`、プロパティの代入、`SetBinding`、`FrameworkElementFactory`) にコンパイルします。
+- **マークアップがコンパイル済みのコードになります。** UI を構築するコードはアプリと一緒に ReadyToRun でプリコンパイルできますが、XAML は常に実行時に解析のコストがかかります。
+- **エラーはビルド時に検出されます。** コンパイラーはすべての型とメンバーを参照アセンブリから解決するため、存在しないプロパティや型、無効な値は FAML のビルド エラーになります。
+- **UI 全体を静的に把握できます。** コンパイラーはビルド時にすべてのリソース、型、リテラルを知っているため、リソースを遅延実行するメソッドにコンパイルし、並行して先行構築できます。実行時のパーサーは、マークアップを読んだ後でなければこれを行えません。
+- **構文:** `@!Binding(Path, Mode:TwoWay)!` や `@xmlns` などの FAML の形式。XAML 互換の構文も受け付けます。
 
-## FAML compiler changes made for this sample
+## このサンプルのために行った FAML コンパイラーの変更
 
-These are general improvements; they are not specific to this sample.
+いずれも汎用の改善で、このサンプル専用ではありません。
 
-- **Reflection-based compilation (v1.3.0):** types, properties, events, content properties, collections and literal conversions are resolved from the reference assemblies (MetadataLoadContext in the command-line compiler, Roslyn in the source generator), and the generated C# uses no reflection and no `TypeDescriptor`. This replaced the per-type tables of the earlier versions.
-- **Collections in templates:** `Grid.ColumnDefinitions` and the like inside a `ControlTemplate` (used by this sample's `MenuItem` template) are applied to each template instance by a generated initializer.
-- **Lazy resources** and the non-blocking `faml:Async` described above.
-- Binding options `UpdateSourceTrigger`, `IsAsync` and `RelativeSource` (`TemplatedParent` / `Self`, also in the form `RelativeSource={RelativeSource ...}`).
-- Fix for `dotnet publish` of the source tree: the generator and compiler references are marked `Private="false"`, and the RID is no longer passed to them.
+- **リフレクションによるコンパイル (v1.3.0):** 型、プロパティ、イベント、内容プロパティ、コレクション、リテラルの変換を参照アセンブリから解決し (コマンドライン コンパイラーでは MetadataLoadContext、ソースジェネレーターでは Roslyn)、生成する C# はリフレクションも `TypeDescriptor` も使いません。これで以前の版の型ごとの対応表を置き換えました。
+- **テンプレート内のコレクション:** `ControlTemplate` 内の `Grid.ColumnDefinitions` など (このサンプルの `MenuItem` のテンプレートで使用) は、生成した初期化処理でテンプレートの各インスタンスに適用します。
+- 前述の**リソースの遅延構築**と、待たない `faml:Async`。
+- Binding のオプション `UpdateSourceTrigger`、`IsAsync`、`RelativeSource` (`TemplatedParent` / `Self`。`RelativeSource={RelativeSource ...}` の形式も含む)。
+- ソースツリーの `dotnet publish` の修正: ジェネレーターとコンパイラーの参照に `Private="false"` を付け、それらに RID を渡さないようにしました。

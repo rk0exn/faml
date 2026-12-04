@@ -5,6 +5,7 @@ using System.Xml;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
+using static FamlText;
 
 sealed class FamlException(string message) : Exception(message);
 
@@ -38,12 +39,15 @@ public sealed class FamlSourceGenerator : IIncrementalGenerator
     {
         if (!options.GetOptions(file).TryGetValue("build_metadata.AdditionalFiles.FamlInput", out string? included) ||
             !string.Equals(included, "true", StringComparison.OrdinalIgnoreCase)) return;
+        // The build's message language (FamlLanguage: ja or en; Japanese when not given).
+        options.GlobalOptions.TryGetValue("build_property.FamlLanguage", out string? language);
+        using var languageScope = FamlText.Use(language ?? "ja");
         string backend = options.GlobalOptions.TryGetValue("build_property.FamlBackend", out string? configured) && !string.IsNullOrWhiteSpace(configured)
             ? configured.Trim().ToLowerInvariant() : "wpf";
         var source = file.GetText(context.CancellationToken);
         if (source == null)
         {
-            context.ReportDiagnostic(Diagnostic.Create(CompileError, Location.None, $"Cannot read FAML input '{file.Path}'."));
+            context.ReportDiagnostic(Diagnostic.Create(CompileError, Location.None, L($"FAML の入力 '{file.Path}' を読み込めません。", $"Cannot read FAML input '{file.Path}'.")));
             return;
         }
         try
@@ -51,7 +55,7 @@ public sealed class FamlSourceGenerator : IIncrementalGenerator
             string input = source.ToString();
             string result = backend switch {
                 "wpf" => new WpfCompiler(new RoslynTypeSystem(compilation), BaseUri(file.Path, options, compilation)).Compile(input),
-                _ => throw new FamlException($"Backend '{backend}' does not support C# source generation.")
+                _ => throw new FamlException(L($"バックエンド '{backend}' は C# のソース生成に対応していません。", $"Backend '{backend}' does not support C# source generation."))
             };
             string hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(file.Path)));
             context.AddSource("Faml_" + hash + ".g.cs", SourceText.From(result, Encoding.UTF8));
@@ -59,11 +63,13 @@ public sealed class FamlSourceGenerator : IIncrementalGenerator
         catch (Exception ex) when (ex is FamlException or XmlException or ArgumentException or InvalidOperationException)
         {
             int line = 0, column = 0;
+            string message = ex.Message;
             if (ex is XmlException xml) { line = xml.LineNumber; column = xml.LinePosition; }
             else
             {
-                var match = Regex.Match(ex.Message, @"line\s+(\d+),\s+column\s+(\d+)", RegexOptions.CultureInvariant);
-                if (match.Success) { int.TryParse(match.Groups[1].Value, out line); int.TryParse(match.Groups[2].Value, out column); }
+                // "line N, column M: message": the position becomes the diagnostic's location (as in the compiler's output).
+                var match = Regex.Match(message, @"^line\s+(\d+),\s+column\s+(\d+):\s*(.*)$", RegexOptions.CultureInvariant | RegexOptions.Singleline);
+                if (match.Success) { int.TryParse(match.Groups[1].Value, out line); int.TryParse(match.Groups[2].Value, out column); message = match.Groups[3].Value; }
             }
             Location location = Location.None;
             if (line > 0 && line <= source.Lines.Count)
@@ -74,7 +80,7 @@ public sealed class FamlSourceGenerator : IIncrementalGenerator
                 location = Location.Create(file.Path, span, source.Lines.GetLinePositionSpan(span));
             }
             else location = Location.Create(file.Path, new TextSpan(0, 0), new LinePositionSpan(new LinePosition(0, 0), new LinePosition(0, 0)));
-            context.ReportDiagnostic(Diagnostic.Create(CompileError, location, ex.Message));
+            context.ReportDiagnostic(Diagnostic.Create(CompileError, location, message));
         }
     }
 }

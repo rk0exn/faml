@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Xml;
 using System.Xml.Linq;
+using static FamlText;
 
 namespace Faml.VisualStudio
 {
@@ -69,8 +70,8 @@ namespace Faml.VisualStudio
                 if (resolvable)
                 {
                     var owner = catalog.Resolve(ns, ownerName);
-                    if (owner == null) Report(diagnostics, element, QualifiedName(element), $"Unknown type '{ownerName}'{InNamespace(ns)}.");
-                    else if (catalog.HasAttachable(owner, property) == false) Report(diagnostics, element, QualifiedName(element), $"'{owner.Name}' has no property '{property}'.");
+                    if (owner == null) Report(diagnostics, element, QualifiedName(element), L($"不明な型 '{ownerName}'{InNamespace(ns)} です。", $"Unknown type '{ownerName}'{InNamespace(ns)}."));
+                    else if (catalog.HasAttachable(owner, property) == false) Report(diagnostics, element, QualifiedName(element), L($"'{owner.Name}' にプロパティ '{property}' がありません。", $"'{owner.Name}' has no property '{property}'."));
                 }
                 foreach (var child in element.Elements()) Visit(child, catalog, ignorable, diagnostics);
                 return;
@@ -79,7 +80,7 @@ namespace Faml.VisualStudio
             if (resolvable)
             {
                 type = catalog.Resolve(ns, local);
-                if (type == null) Report(diagnostics, element, QualifiedName(element), $"Unknown type '{local}'{InNamespace(ns)}.");
+                if (type == null) Report(diagnostics, element, QualifiedName(element), L($"不明な型 '{local}'{InNamespace(ns)} です。", $"Unknown type '{local}'{InNamespace(ns)}."));
             }
             bool generic = element.Attribute(XName.Get("TypeArguments", X)) != null;
             foreach (var attribute in element.Attributes())
@@ -88,7 +89,7 @@ namespace Faml.VisualStudio
                 string ans = attribute.Name.NamespaceName, name = attribute.Name.LocalName;
                 if (ans == X)
                 {
-                    if (!Directives.Contains(name)) Report(diagnostics, attribute, Qualified(element, attribute), $"Unknown XAML directive 'x:{name}'.");
+                    if (!Directives.Contains(name)) Report(diagnostics, attribute, Qualified(element, attribute), L($"不明な XAML ディレクティブ 'x:{name}' です。", $"Unknown XAML directive 'x:{name}'."));
                     continue;
                 }
                 if (ans == XNamespace.Xml.NamespaceName || ignorable.Contains(ans)) continue;
@@ -100,17 +101,17 @@ namespace Faml.VisualStudio
                     if (!catalog.CanResolve(ownerNs)) continue;
                     string ownerName = name.Substring(0, dot), member = name.Substring(dot + 1);
                     var owner = catalog.Resolve(ownerNs, ownerName);
-                    if (owner == null) Report(diagnostics, attribute, Qualified(element, attribute), $"Unknown type '{ownerName}'{InNamespace(ownerNs)}.");
-                    else if (catalog.HasAttachable(owner, member) == false) Report(diagnostics, attribute, Qualified(element, attribute), $"'{owner.Name}' has no attachable property or event '{member}'.");
+                    if (owner == null) Report(diagnostics, attribute, Qualified(element, attribute), L($"不明な型 '{ownerName}'{InNamespace(ownerNs)} です。", $"Unknown type '{ownerName}'{InNamespace(ownerNs)}."));
+                    else if (catalog.HasAttachable(owner, member) == false) Report(diagnostics, attribute, Qualified(element, attribute), L($"'{owner.Name}' に添付プロパティまたは添付イベント '{member}' がありません。", $"'{owner.Name}' has no attachable property or event '{member}'."));
                     continue;
                 }
                 if (ans.Length > 0 || type == null || generic) continue;
-                if (catalog.HasMember(type, name) == false) Report(diagnostics, attribute, Qualified(element, attribute), $"'{type.Name}' has no property or event '{name}'.");
+                if (catalog.HasMember(type, name) == false) Report(diagnostics, attribute, Qualified(element, attribute), L($"'{type.Name}' にプロパティまたはイベント '{name}' がありません。", $"'{type.Name}' has no property or event '{name}'."));
             }
             foreach (var child in element.Elements()) Visit(child, catalog, ignorable, diagnostics);
         }
 
-        private static string InNamespace(string ns) => ns == FamlTypeCatalog.Presentation ? "" : $" in XML namespace '{ns}'";
+        private static string InNamespace(string ns) => ns == FamlTypeCatalog.Presentation ? "" : L($" (XML 名前空間 '{ns}')", $" in XML namespace '{ns}'");
 
         private static string QualifiedName(XElement element)
         {

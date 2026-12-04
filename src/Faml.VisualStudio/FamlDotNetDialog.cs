@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.VisualStudio.PlatformUI;
+using static FamlText;
 
 namespace Faml.VisualStudio
 {
@@ -14,7 +15,7 @@ namespace Faml.VisualStudio
 
         public FamlDotNetDialog(int preselected, bool hasSdk10, bool hasSdk11)
         {
-            Title = "FAML WPF Application";
+            Title = L("FAML WPF アプリケーション", "FAML WPF Application");
             SizeToContent = SizeToContent.WidthAndHeight;
             ResizeMode = ResizeMode.NoResize;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
@@ -22,10 +23,11 @@ namespace Faml.VisualStudio
             HasMaximizeButton = false;
 
             var panel = new StackPanel { Margin = new Thickness(16), MinWidth = 380 };
-            panel.Children.Add(new TextBlock { Text = "Choose the .NET version for this project.", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) });
+            panel.Children.Add(new TextBlock { Text = L("このプロジェクトで使う .NET のバージョンを選択してください。", "Choose the .NET version for this project."), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) });
             panel.Children.Add(new TextBlock
             {
-                Text = "It becomes the target framework and the .NET of the FAML compiler and source generator (FamlToolDotNetVersion). You can change it later in the project file.",
+                Text = L("ターゲット フレームワークと、FAML コンパイラおよびソース ジェネレーターの .NET (FamlToolDotNetVersion) になります。あとでプロジェクト ファイルで変更できます。",
+                    "It becomes the target framework and the .NET of the FAML compiler and source generator (FamlToolDotNetVersion). You can change it later in the project file."),
                 TextWrapping = TextWrapping.Wrap, MaxWidth = 380, Margin = new Thickness(0, 0, 0, 12),
             });
             _net11 = Option(".NET 11 (net11.0-windows)", hasSdk11);
@@ -35,9 +37,9 @@ namespace Faml.VisualStudio
             (preselected == 10 ? _net10 : _net11).IsChecked = true;
 
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
-            var ok = new Button { Content = "Create", IsDefault = true, MinWidth = 80, Margin = new Thickness(0, 0, 8, 0), Padding = new Thickness(8, 2, 8, 2) };
+            var ok = new Button { Content = L("作成", "Create"), IsDefault = true, MinWidth = 80, Margin = new Thickness(0, 0, 8, 0), Padding = new Thickness(8, 2, 8, 2) };
             ok.Click += (s, e) => DialogResult = true;
-            var cancel = new Button { Content = "Cancel", IsCancel = true, MinWidth = 80, Padding = new Thickness(8, 2, 8, 2) };
+            var cancel = new Button { Content = L("キャンセル", "Cancel"), IsCancel = true, MinWidth = 80, Padding = new Thickness(8, 2, 8, 2) };
             buttons.Children.Add(ok);
             buttons.Children.Add(cancel);
             panel.Children.Add(buttons);
@@ -50,7 +52,7 @@ namespace Faml.VisualStudio
         {
             GroupName = "FamlDotNet",
             Margin = new Thickness(0, 0, 0, 6),
-            Content = hasSdk ? label : label + " — its SDK is not installed (needed to build)",
+            Content = hasSdk ? label : label + L(" — SDK がインストールされていません (ビルドに必要です)", " — its SDK is not installed (needed to build)"),
         };
     }
 }

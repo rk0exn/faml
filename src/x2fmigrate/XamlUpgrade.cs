@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
+using static FamlText;
 
 /// <summary>
 /// The build-time XAML upgrade (x2fmigrate --build request.txt), run by WPFExtension.FAMLFramework.targets in every build
@@ -39,6 +40,7 @@ static class XamlUpgrade
         public string? Class, Reason;
         public Item? StartupTarget;   // App only: the StartupUri target the upgraded App creates (faml:Startup)
         public string FamlFile = "", GeneratedFile = "";
+        public bool StartupOfXamlApp;   // stays XAML as the StartupUri of an App that stays XAML (reported on the console)
         public bool Eligible => Reason == null;
     }
 
@@ -59,27 +61,28 @@ static class XamlUpgrade
                     items.Add(new Item { Kind = f[1], Upgrade = !f[2].Equals("false", StringComparison.OrdinalIgnoreCase), Identity = f[3], FullPath = Path.GetFullPath(f[4]), ProjectPath = f[5].Replace('/', '\\') });
                     break;
                 case "cs" when f.Length == 2: sources.Add(f[1]); break;
+                case "language" when f.Length == 2: FamlText.Set(f[1]); break;
                 case "generated" when f.Length == 2: generatedRoot = Portable.TrimEndingSeparator(Path.GetFullPath(f[1])) + Path.DirectorySeparatorChar; break;
                 case "": break;
-                default: throw new MigrationException("Invalid request line: " + line);
+                default: throw new MigrationException(L("要求ファイルの行が無効です: ", "Invalid request line: ") + line);
             }
         }
-        if (assembly.Length == 0 || output.Length == 0) throw new MigrationException("The request names no assembly or output directory.");
+        if (assembly.Length == 0 || output.Length == 0) throw new MigrationException(L("要求ファイルにアセンブリ名または出力ディレクトリがありません。", "The request names no assembly or output directory."));
         Directory.CreateDirectory(output);
 
         // 1. What each file is.
         var seen = new HashSet<string>(PathComparer);
         foreach (var item in items)
         {
-            if (!seen.Add(item.FullPath)) { item.Reason = "included more than once"; continue; }
+            if (!seen.Add(item.FullPath)) { item.Reason = L("複数回含まれています", "included more than once"); continue; }
             try { item.Text = File.ReadAllText(item.FullPath); item.Document = Parse(item.Text); }
-            catch (Exception ex) when (ex is XmlException or IOException or UnauthorizedAccessException) { item.Reason = "not readable as XML (the WPF markup compiler reports it): " + ex.Message; continue; }
+            catch (Exception ex) when (ex is XmlException or IOException or UnauthorizedAccessException) { item.Reason = L("XML として読み込めません (WPF のマークアップ コンパイラが報告します): ", "not readable as XML (the WPF markup compiler reports it): ") + ex.Message; continue; }
             var root = item.Document.Root!;
             item.Class = (string?)root.Attribute(XName.Get("Class", X));
             if (!item.Upgrade) item.Reason = "FamlUpgrade=false";
-            else if (item.ProjectPath.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(item.ProjectPath)) item.Reason = "outside the project directory";
-            else if (item.Class == null) item.Reason = "no x:Class (loaded by URI, as BAML)";
-            else if (root.Name == XName.Get("ResourceDictionary", P)) item.Reason = "ResourceDictionary root (loaded by URI, as BAML)";
+            else if (item.ProjectPath.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(item.ProjectPath)) item.Reason = L("プロジェクト ディレクトリの外にあります", "outside the project directory");
+            else if (item.Class == null) item.Reason = L("x:Class がありません (URI で BAML として読み込まれます)", "no x:Class (loaded by URI, as BAML)");
+            else if (root.Name == XName.Get("ResourceDictionary", P)) item.Reason = L("ルートが ResourceDictionary です (URI で BAML として読み込まれます)", "ResourceDictionary root (loaded by URI, as BAML)");
             else
             {
                 string relative = item.ProjectPath[..^Path.GetExtension(item.ProjectPath).Length];
@@ -95,7 +98,7 @@ static class XamlUpgrade
         {
             string? target = ResolveStartup(startupUri.Value, Path.GetDirectoryName(app.ProjectPath) ?? "");
             app.StartupTarget = target == null ? null : items.FirstOrDefault(i => i.Document != null && i.Class != null && PathComparer.Equals(i.ProjectPath, target));
-            if (app.StartupTarget == null) app.Reason = $"its StartupUri '{startupUri.Value}' is not an x:Class XAML file of this project";
+            if (app.StartupTarget == null) app.Reason = L($"StartupUri '{startupUri.Value}' がこのプロジェクトの x:Class を持つ XAML ファイルではありません", $"its StartupUri '{startupUri.Value}' is not an x:Class XAML file of this project");
         }
 
         // 3. Files referred to by name (markup values, C# string literals) may be loaded by URI: they keep their BAML.
@@ -117,7 +120,7 @@ static class XamlUpgrade
                 foreach (Match m in XamlName.Matches(literal.Value)) referenced.TryAdd(m.Groups[1].Value, Path.GetFileName(source));
         }
         foreach (var item in items.Where(i => i.Eligible))
-            if (referenced.TryGetValue(Path.GetFileName(item.FullPath), out string? where)) item.Reason = $"referred to by name in {where} (it may be loaded by URI, as BAML)";
+            if (referenced.TryGetValue(Path.GetFileName(item.FullPath), out string? where)) item.Reason = L($"{where} でファイル名が参照されています (URI で BAML として読み込まれる可能性があります)", $"referred to by name in {where} (it may be loaded by URI, as BAML)");
         KeepStartupOfXamlApp(app);
 
         // 4. Convert and compile.
@@ -149,7 +152,7 @@ static class XamlUpgrade
                 catch (Exception ex) when (ex is not OutOfMemoryException)
                 {
                     if (File.Exists(item.GeneratedFile)) File.Delete(item.GeneratedFile);
-                    item.Reason = "FAML does not support this markup yet: " + (ex is FamlException or XmlException ? ex.Message : $"{ex.GetType().Name}: {ex.Message}");
+                    item.Reason = L("FAML はこのマークアップにまだ対応していません: ", "FAML does not support this markup yet: ") + (ex is FamlException or XmlException ? ex.Message : $"{ex.GetType().Name}: {ex.Message}");
                     failures.Add(item.ProjectPath);
                 }
             }
@@ -166,9 +169,10 @@ static class XamlUpgrade
         WriteIfChanged(Path.Combine(output, "converted.txt"), upgraded.Select(i => i.Identity));
         WriteIfChanged(Path.Combine(output, "generated.txt"), upgraded.Select(i => i.GeneratedFile));
         WriteIfChanged(Path.Combine(output, "report.txt"), items.Select(i => i.Eligible ? "FAML  " + i.ProjectPath : "XAML  " + i.ProjectPath + "  (" + i.Reason + ")"));
-        Console.WriteLine($"FAML: {upgraded.Count} of {items.Count} XAML file(s) upgraded to FAML (details: {Path.Combine(output, "report.txt")}).");
-        foreach (var item in items.Where(i => failures.Contains(i.ProjectPath) || i.Reason?.StartsWith("the StartupUri of", StringComparison.Ordinal) == true))
-            Console.WriteLine($"FAML: {item.ProjectPath} stays XAML: {item.Reason}");
+        Console.WriteLine(L($"FAML: {items.Count} 個中 {upgraded.Count} 個の XAML ファイルを FAML にアップグレードしました (詳細: {Path.Combine(output, "report.txt")})。",
+            $"FAML: {upgraded.Count} of {items.Count} XAML file(s) upgraded to FAML (details: {Path.Combine(output, "report.txt")})."));
+        foreach (var item in items.Where(i => failures.Contains(i.ProjectPath) || i.StartupOfXamlApp))
+            Console.WriteLine(L($"FAML: {item.ProjectPath} は XAML のままです: {item.Reason}", $"FAML: {item.ProjectPath} stays XAML: {item.Reason}"));
         return 0;
     }
 
@@ -177,7 +181,10 @@ static class XamlUpgrade
     static void KeepStartupOfXamlApp(Item? app)
     {
         if (app is { Eligible: false, StartupTarget: { Eligible: true } startup })
-            startup.Reason = $"the StartupUri of {app.ProjectPath}, which stays XAML";
+        {
+            startup.Reason = L($"XAML のままの {app.ProjectPath} の StartupUri です", $"the StartupUri of {app.ProjectPath}, which stays XAML");
+            startup.StartupOfXamlApp = true;
+        }
     }
 
     /// <summary>Parses XAML with line information (no DTDs, no external resolution).</summary>

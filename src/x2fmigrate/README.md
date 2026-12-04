@@ -1,5 +1,7 @@
 # x2fmigrate
 
+[English](README.en.md) | 日本語
+
 `x2fmigrate` は次の手順で既存のプロジェクトを FAML に移行します。
 
 1. プロジェクトを**新しい**ディレクトリに複製します。
@@ -22,6 +24,12 @@ src/x2fmigrate/bin/Release/net10.0/x2fmigrate.exe C:/path/App.csproj --output C:
 ```powershell
 x2fmigrate.exe C:/path/NxConsole.csproj --output C:/path/NxConsole-faml --configuration Debug_N481 --platform x64
 ```
+
+## 表示言語
+
+メッセージは日本語と英語で表示します。既定は日本語で、コンソールの UI の言語が英語の場合は英語になります。`--language ja|en` (または環境変数 `FAML_LANGUAGE=ja|en`) で指定できます。ビルド時の自動アップグレードでは、MSBuild のプロパティ `FamlLanguage` に従います。
+
+自動アップグレードのレポート (`obj\…\faml\xaml\report.txt`) の行頭 (`FAML  ` / `XAML  `) はどの言語でも同じで、理由だけを翻訳します。
 
 ## 要件と制約
 

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- FAML icon: an indigo rounded square, a white geometric "F" and a light square (the markup's closing mark). -->
+  <rect width="256" height="256" rx="56" fill="#4338CA"/>
+  <path d="M80 56H176V92H116V112H160V148H116V200H80Z" fill="#FFFFFF"/>
+  <rect x="148" y="172" width="28" height="28" rx="6" fill="#A5B4FC"/>
+</svg>

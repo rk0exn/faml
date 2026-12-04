@@ -1,4 +1,4 @@
-# Command-line compiler checks (diagnostics, batch mode), with the net10.0 build of the compiler (the stand-alone tool's).
+﻿# Command-line compiler checks (diagnostics, batch mode), with the net10.0 build of the compiler (the stand-alone tool's).
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $compiler = Join-Path $root "src\Faml.Compiler\bin\Release\net10.0\Faml.Compiler.dll"
@@ -6,6 +6,9 @@ dotnet build (Join-Path $root 'src\Faml.Compiler\Faml.Compiler.csproj') -c Relea
 if ($LASTEXITCODE -ne 0) { throw 'Compiler build failed.' }
 $temp = Join-Path ([System.IO.Path]::GetTempPath()) ('faml-check-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $temp | Out-Null
+# The checks below match the English messages; the language checks at the end choose the language themselves.
+$savedLanguage = $env:FAML_LANGUAGE
+$env:FAML_LANGUAGE = 'en'
 try {
     $header = '<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="Test.MainWindow">'
     $cases = @(
@@ -181,7 +184,39 @@ try {
     }
     if ($compared -lt 10) { throw "Only $compared .faml files compiled for the comparison:`n$netOut" }
     Write-Host "  .NET and .NET Framework compilers: identical output for $compared .faml files."
+
+    # Languages: Japanese (the preferred language) and English, chosen by --language or FAML_LANGUAGE, written as UTF-8
+    # when redirected; both compilers, also without --references (the installed WPF runtime / .NET Framework).
+    $source = Join-Path $temp 'language.faml'
+    [IO.File]::WriteAllText($source, $header + '<Grid Colour="Red"/></Window>')
+    $savedEncoding = [Console]::OutputEncoding
+    [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+    try {
+        $languageCases = @(
+            @{ Name = 'ja (--language)'; Language = $null; Arguments = @('--language', 'ja'); Expected = "'System.Windows.Controls.Grid' にプロパティまたはイベント 'Colour' がありません。" },
+            @{ Name = 'en (--language)'; Language = $null; Arguments = @('--language', 'en'); Expected = "'System.Windows.Controls.Grid' has no property or event 'Colour'." },
+            @{ Name = 'ja (FAML_LANGUAGE)'; Language = 'ja'; Arguments = @(); Expected = 'がありません。' },
+            @{ Name = 'en (FAML_LANGUAGE)'; Language = 'en'; Arguments = @(); Expected = 'has no property or event' }
+        )
+        foreach ($case in $languageCases) {
+            $env:FAML_LANGUAGE = $case.Language
+            $tools = @(
+                @{ Exe = 'dotnet'; Arguments = @($compiler); Name = '.NET' },
+                @{ Exe = $frameworkCompiler; Arguments = @(); Name = '.NET Framework' }
+            )
+            foreach ($tool in $tools) {
+                $arguments = @($tool.Arguments) + @($case.Arguments) + @($source, (Join-Path $temp 'language.g.cs'))
+                $message = & $tool.Exe @arguments 2>&1 | Out-String
+                if ($LASTEXITCODE -eq 0 -or $message -notmatch 'FAML001' -or -not $message.Contains($case.Expected)) { throw "Language check $($case.Name) failed with the $($tool.Name) compiler:`n$message" }
+            }
+        }
+    } finally {
+        [Console]::OutputEncoding = $savedEncoding
+        $env:FAML_LANGUAGE = 'en'
+    }
+    Write-Host '  Japanese and English diagnostics (--language, FAML_LANGUAGE), .NET and .NET Framework compilers.'
     Write-Host 'FAML compiler diagnostic checks passed.'
 } finally {
+    $env:FAML_LANGUAGE = $savedLanguage
     Remove-Item -LiteralPath $temp -Recurse -Force
 }

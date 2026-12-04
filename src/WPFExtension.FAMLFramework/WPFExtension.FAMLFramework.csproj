@@ -11,17 +11,19 @@
     <Version>$(FamlPackageVersion)</Version>
     <Description>Build-time FAML compiler and WPF integration. Ordinary WPF XAML is upgraded to FAML at build time.</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
     <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);_FamlCompilerPackageFiles;_FamlNetFrameworkToolsPackageFiles</TargetsForTfmSpecificContentInPackage>
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Faml.Generator\Faml.Generator.csproj" ReferenceOutputAssembly="false" Private="false" PrivateAssets="all" SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="TargetFramework;TargetFrameworks;Platform;RuntimeIdentifier;SelfContained;PublishReadyToRun" />
+    <ProjectReference Include="..\Faml.Generator\Faml.Generator.csproj" ReferenceOutputAssembly="false" Private="false" PrivateAssets="all" SkipGetTargetFrameworkProperties="true" SetPlatform="Platform=AnyCPU" GlobalPropertiesToRemove="TargetFramework;TargetFrameworks;RuntimeIdentifier;SelfContained;PublishReadyToRun" />
     <ProjectReference Include="..\Faml.Compiler\Faml.Compiler.csproj" ReferenceOutputAssembly="false" Private="false" PrivateAssets="all" SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="TargetFramework;TargetFrameworks;RuntimeIdentifier;SelfContained;PublishReadyToRun" />
     <!-- x2fmigrate is published into the package (below) but is no build reference: a migration in progress runs its build
          output, which a build of this project must not overwrite. The reference exists while restoring only, so NuGet
          restores x2fmigrate (all its target frameworks) for that publish. -->
     <ProjectReference Include="..\x2fmigrate\x2fmigrate.csproj" Condition="'$(MSBuildIsRestoring)' == 'true'" ReferenceOutputAssembly="false" Private="false" PrivateAssets="all" SkipGetTargetFrameworkProperties="true" />
     <None Include="..\..\README.md" Pack="true" PackagePath="/" />
+    <None Include="..\..\assets\faml-icon-128.png" Pack="true" PackagePath="icon.png" Visible="false" />
     <None Include="..\..\buildTransitive\WPFExtension.FAMLFramework.props" Pack="true" PackagePath="buildTransitive/" />
     <None Include="..\..\buildTransitive\WPFExtension.FAMLFramework.targets" Pack="true" PackagePath="buildTransitive/" />
     <None Include="..\..\buildTransitive\Faml.ProjectItemsSchema.xaml;..\..\buildTransitive\Faml.xaml" Pack="true" PackagePath="buildTransitive/" />

@@ -138,8 +138,9 @@ function Test-Consumer([string]$sdkMajor, [string]$appMajor, [string]$tools = ''
         if ($sdkMajor -eq '10') {
             $other = '11'
             $rejected = & dotnet build $project @common "-p:FamlToolDotNetVersion=$other" 2>&1 | Out-String
-            $expected = "needs the .NET $other SDK"
-            if ($LASTEXITCODE -eq 0 -or -not $rejected.Contains($expected)) { throw "[$label] FamlToolDotNetVersion=$other was not rejected as expected:`n$rejected" }
+            # Error FAML102 (in Japanese or English; both name the SDK).
+            $expected = "FAML102: FamlToolDotNetVersion=$other"
+            if ($LASTEXITCODE -eq 0 -or -not $rejected.Contains($expected) -or -not $rejected.Contains(".NET $other SDK")) { throw "[$label] FamlToolDotNetVersion=$other was not rejected as expected:`n$rejected" }
             Write-Host "  [$label] FamlToolDotNetVersion=$other rejected: $expected"
         }
         if (-not $Full) { return }

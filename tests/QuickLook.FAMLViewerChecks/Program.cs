@@ -17,6 +17,8 @@ internal static class Program
     {
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         if (args.Length >= 3 && args[0] == "show") return Show(args[1], args[2], args.Length > 3 && args[3] == "dark", args.Length > 4 ? int.Parse(args[4]) : -1);
+        // The checks match the viewer's Japanese messages ("show" keeps FAML_LANGUAGE or the UI language).
+        FamlText.Set("ja");
         string root = Path.GetFullPath(args.Length > 0 ? args[0] : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\..\..\..\.."));
         var plugin = new Plugin();
         plugin.Init();

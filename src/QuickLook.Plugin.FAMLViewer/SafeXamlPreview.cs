@@ -7,6 +7,7 @@ using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Markup;
 using System.Xml.Linq;
+using static FamlText;
 
 namespace QuickLook.Plugin.FAMLViewer
 {
@@ -154,7 +155,7 @@ namespace QuickLook.Plugin.FAMLViewer
         /// </summary>
         public static SanitizedXaml Sanitize(XDocument document, XElement appResources = null, Func<int, int, int> lineMap = null)
         {
-            if (Depth(document.Root) > MaxDepth) throw new PreviewRejectedException($"要素の入れ子が深すぎるため、プレビューしません ({MaxDepth} 段まで)。");
+            if (Depth(document.Root) > MaxDepth) throw new PreviewRejectedException(L($"要素の入れ子が深すぎるため、プレビューしません ({MaxDepth} 段まで)。", $"The elements are nested too deeply to preview (at most {MaxDepth} levels)."));
             var previousMap = _lineMap;
             _lineMap = lineMap;
             try { return SanitizeCore(document, appResources); }
@@ -273,7 +274,7 @@ namespace QuickLook.Plugin.FAMLViewer
             string ns = element.Name.NamespaceName, local = element.Name.LocalName;
             if (ns == D || ns == MC || ns == FamlDocument.FamlDirectives || ns == X)
             {
-                result.Removed.Add($"{Describe(element)}: XAML の指令・デザイン時要素");
+                result.Removed.Add($"{Describe(element)}: {L("XAML の指令・デザイン時要素", "XAML directive or design-time element")}");
                 element.Remove();
                 return;
             }
@@ -281,12 +282,12 @@ namespace QuickLook.Plugin.FAMLViewer
             {
                 // Property element: <Owner.Property>, checked like the attribute Owner.Property, including its text.
                 var owner = Resolve(XName.Get(local.Substring(0, local.IndexOf('.')), ns));
-                if (owner == null) { result.Removed.Add($"{Describe(element)}: プレビュー対象外の型のプロパティ"); element.Remove(); return; }
+                if (owner == null) { result.Removed.Add($"{Describe(element)}: {L("プレビュー対象外の型のプロパティ", "property of a type excluded from the preview")}"); element.Remove(); return; }
                 string property = local.Substring(local.IndexOf('.') + 1);
                 var parentType = parent != null && !parent.Name.LocalName.Contains(".") ? Resolve(parent.Name) : null;
                 var target = parentType != null && owner.IsAssignableFrom(parentType) ? parentType : owner;
                 Type propertyType = PropertyType(target, property);
-                string reason = property == "VisualTree" ? "テンプレートの要素ファクトリー" : CheckProperty(property, propertyType);
+                string reason = property == "VisualTree" ? L("テンプレートの要素ファクトリー", "template element factory") : CheckProperty(property, propertyType);
                 // Setter.Value / Trigger.Value: the type of the dependency property the setter names.
                 if (reason == null && property == "Value" && parent != null && (parentType == typeof(Setter) || parentType == typeof(Trigger) || parentType == typeof(Condition)))
                 {
@@ -310,7 +311,7 @@ namespace QuickLook.Plugin.FAMLViewer
                 if (attribute.IsNamespaceDeclaration) continue;
                 string reason = CheckAttribute(element, type, attribute);
                 if (reason == null) continue;
-                result.Removed.Add($"{Describe(element)} の {QualifiedName(element, attribute)}: {reason}");
+                result.Removed.Add(L($"{Describe(element)} の {QualifiedName(element, attribute)}: {reason}", $"{QualifiedName(element, attribute)} of {Describe(element)}: {reason}"));
                 attribute.Remove();
             }
             // Text content: the content property's value, or initialization text converted by the type's converter
@@ -324,14 +325,14 @@ namespace QuickLook.Plugin.FAMLViewer
                 string reason = textual ? null : CheckProperty(contentProperty ?? type.Name, contentType) ?? CheckValue(element, contentProperty ?? type.Name, contentType, content, typed: true);
                 if (reason != null)
                 {
-                    result.Removed.Add($"{Describe(element)} のテキスト内容: {reason}");
+                    result.Removed.Add(L($"{Describe(element)} のテキスト内容: {reason}", $"Text content of {Describe(element)}: {reason}"));
                     foreach (var node in element.Nodes().Where(n => n is XText).ToList()) node.Remove();
                 }
             }
             // <RelativeSource> without a mode searches ancestors (its default is FindAncestor).
             if (type == typeof(System.Windows.Data.RelativeSource) && !(((string)element.Attribute("Mode"))?.Trim() is string mode && (mode == "Self" || mode == "TemplatedParent" || mode == "PreviousData")))
             {
-                result.Removed.Add($"{Describe(element)}: プレビューの外の要素を参照する Binding");
+                result.Removed.Add($"{Describe(element)}: {L("プレビューの外の要素を参照する Binding", "Binding that refers to elements outside the preview")}");
                 element.Remove();
                 return;
             }
@@ -339,21 +340,21 @@ namespace QuickLook.Plugin.FAMLViewer
             if ((type == typeof(Style) || typeof(FrameworkTemplate).IsAssignableFrom(type)) && hadTargetType && element.Attribute("TargetType") == null
                 || typeof(DataTemplate).IsAssignableFrom(type) && hadDataType && element.Attribute("DataType") == null && element.Attribute(Xn + "Key") == null)
             {
-                result.Removed.Add($"{Describe(element)}: 対象の型を除外したため削除");
+                result.Removed.Add($"{Describe(element)}: {L("対象の型を除外したため削除", "removed because its target type was excluded")}");
                 element.Remove();
                 return;
             }
             // A setter or trigger whose property was removed cannot be loaded.
             if ((type == typeof(Setter) || type == typeof(Trigger)) && element.Attribute("Property") == null)
             {
-                result.Removed.Add($"{Describe(element)}: 対象プロパティを除外したため削除");
+                result.Removed.Add($"{Describe(element)}: {L("対象プロパティを除外したため削除", "removed because its target property was excluded")}");
                 element.Remove();
                 return;
             }
             foreach (var child in element.Elements().ToList()) Sanitize(child, result, element);
             if (type == typeof(Setter) && element.Attribute("Value") == null && !element.Elements().Any())
             {
-                result.Removed.Add($"{Describe(element)}: 値を除外したため削除");
+                result.Removed.Add($"{Describe(element)}: {L("値を除外したため削除", "removed because its value was excluded")}");
                 element.Remove();
             }
         }
@@ -362,9 +363,9 @@ namespace QuickLook.Plugin.FAMLViewer
         {
             var name = attribute.Name;
             if (name.NamespaceName == X)
-                return !KeptDirectives.Contains(name.LocalName) ? "コードに関わる XAML 指令"
+                return !KeptDirectives.Contains(name.LocalName) ? L("コードに関わる XAML 指令", "XAML directive involving code")
                     : name.LocalName == "Key" ? CheckValue(element, "Key", typeof(object), attribute.Value, typed: true) : null;
-            if (name.Namespace != XNamespace.None) return name.NamespaceName == D || name.NamespaceName == MC || name.NamespaceName == FamlDocument.FamlDirectives ? "デザイン時・FAML の指令" : "プレビュー対象外の添付プロパティ";
+            if (name.Namespace != XNamespace.None) return name.NamespaceName == D || name.NamespaceName == MC || name.NamespaceName == FamlDocument.FamlDirectives ? L("デザイン時・FAML の指令", "design-time or FAML directive") : L("プレビュー対象外の添付プロパティ", "attached property excluded from the preview");
             string local = name.LocalName, value = attribute.Value;
             Type owner = type;
             string property = local;
@@ -372,9 +373,9 @@ namespace QuickLook.Plugin.FAMLViewer
             {
                 owner = Resolve(Pn + local.Substring(0, local.IndexOf('.')));
                 property = local.Substring(local.IndexOf('.') + 1);
-                if (owner == null) return "プレビュー対象外の添付プロパティ";
+                if (owner == null) return L("プレビュー対象外の添付プロパティ", "attached property excluded from the preview");
             }
-            if (IsEvent(owner, property, attached: owner != type || local.Contains("."))) return "イベント ハンドラー";
+            if (IsEvent(owner, property, attached: owner != type || local.Contains("."))) return L("イベント ハンドラー", "event handler");
             Type propertyType = PropertyType(owner, property);
             string reason = CheckProperty(property, propertyType);
             if (reason != null) return reason;
@@ -384,8 +385,8 @@ namespace QuickLook.Plugin.FAMLViewer
                 // The property a setter sets: never a location, popup or binding plumbing property.
                 string prop = value.Trim();
                 string bare = prop.Substring(prop.LastIndexOf('.') + 1);
-                if (LocationProperties.Contains(bare) || DeniedProperties.Contains(bare)) return "外部の参照・ポップアップなどの設定";
-                if (ForeignPrefix(element, prop)) return "プレビュー対象外の型の参照";
+                if (LocationProperties.Contains(bare) || DeniedProperties.Contains(bare)) return L("外部の参照・ポップアップなどの設定", "external reference, popup or similar setting");
+                if (ForeignPrefix(element, prop)) return L("プレビュー対象外の型の参照", "reference to a type excluded from the preview");
                 return null;
             }
             if (setterLike && property == "Value")
@@ -394,14 +395,14 @@ namespace QuickLook.Plugin.FAMLViewer
                 reason = CheckSetterProperty(element, out var setterType);
                 return reason ?? CheckValue(element, property, setterType, value, typed: setterType != null);
             }
-            if (type == typeof(System.Windows.Data.RelativeSource) && property == "Mode" && value.Trim() == "FindAncestor") return "プレビューの外の要素を参照する Binding";
-            if (type == typeof(System.Windows.Data.Binding) && property == "Path" && ParentPath.IsMatch(value)) return "プレビューの外の要素を参照する Binding";
-            if (type == typeof(System.Windows.Data.Binding) && property == "ElementName" && !NameDefined(element, value.Trim())) return "プレビューの外の要素を参照する Binding";
+            if (type == typeof(System.Windows.Data.RelativeSource) && property == "Mode" && value.Trim() == "FindAncestor") return L("プレビューの外の要素を参照する Binding", "Binding that refers to elements outside the preview");
+            if (type == typeof(System.Windows.Data.Binding) && property == "Path" && ParentPath.IsMatch(value)) return L("プレビューの外の要素を参照する Binding", "Binding that refers to elements outside the preview");
+            if (type == typeof(System.Windows.Data.Binding) && property == "ElementName" && !NameDefined(element, value.Trim())) return L("プレビューの外の要素を参照する Binding", "Binding that refers to elements outside the preview");
             if (property == "TargetType" || property == "DataType")
             {
                 string trimmedType = value.Trim();
                 if (trimmedType.StartsWith("{", StringComparison.Ordinal) && !trimmedType.StartsWith("{x:Type", StringComparison.Ordinal)) return CheckValue(element, property, propertyType, value, typed: true);
-                return TypeAllowed(element, trimmedType) ? null : "プレビュー対象外の型の参照";
+                return TypeAllowed(element, trimmedType) ? null : L("プレビュー対象外の型の参照", "reference to a type excluded from the preview");
             }
             return CheckValue(element, property, propertyType, value, typed: propertyType != null);
         }
@@ -409,12 +410,12 @@ namespace QuickLook.Plugin.FAMLViewer
         // A property that is never kept, by name or by type (whatever its value).
         private static string CheckProperty(string property, Type propertyType)
         {
-            if (LocationProperties.Contains(property)) return "外部のファイル・URL の参照";
+            if (LocationProperties.Contains(property)) return L("外部のファイル・URL の参照", "reference to an external file or URL");
             if (DeniedProperties.Contains(property))
-                return property.StartsWith("Is", StringComparison.Ordinal) ? "ポップアップを開く設定" : property == "AncestorType" ? "プレビューの外の要素を参照する Binding" : "Binding の Converter など";
+                return property.StartsWith("Is", StringComparison.Ordinal) ? L("ポップアップを開く設定", "setting that opens a popup") : property == "AncestorType" ? L("プレビューの外の要素を参照する Binding", "Binding that refers to elements outside the preview") : L("Binding の Converter など", "Binding Converter or similar");
             if (propertyType != null && (propertyType == typeof(Uri) || typeof(System.Windows.Media.ImageSource).IsAssignableFrom(propertyType)
                 || typeof(System.Windows.Media.Effects.PixelShader).IsAssignableFrom(propertyType)))
-                return "外部のファイル・URL の参照";
+                return L("外部のファイル・URL の参照", "reference to an external file or URL");
             return null;
         }
 
@@ -426,26 +427,26 @@ namespace QuickLook.Plugin.FAMLViewer
             if (trimmed.StartsWith("{", StringComparison.Ordinal) && !trimmed.StartsWith("{}", StringComparison.Ordinal))
             {
                 foreach (Match m in Extension.Matches(trimmed))
-                    if (!AllowedExtensions.Contains(m.Groups["name"].Value)) return $"許可していないマークアップ拡張 ({m.Groups["name"].Value})";
-                if (UnsafeBindingOption.IsMatch(trimmed)) return "Binding の Source / Converter など";
-                if (OutsideBinding.IsMatch(trimmed) || ParentPath.IsMatch(RelativeSourceText.Replace(trimmed, ""))) return "プレビューの外の要素を参照する Binding";
+                    if (!AllowedExtensions.Contains(m.Groups["name"].Value)) return L($"許可していないマークアップ拡張 ({m.Groups["name"].Value})", $"markup extension not allowed ({m.Groups["name"].Value})");
+                if (UnsafeBindingOption.IsMatch(trimmed)) return L("Binding の Source / Converter など", "Binding Source, Converter or similar");
+                if (OutsideBinding.IsMatch(trimmed) || ParentPath.IsMatch(RelativeSourceText.Replace(trimmed, ""))) return L("プレビューの外の要素を参照する Binding", "Binding that refers to elements outside the preview");
                 foreach (Match m in ElementNameOption.Matches(trimmed))
-                    if (!NameDefined(element, m.Groups["name"].Value)) return "プレビューの外の要素を参照する Binding";
+                    if (!NameDefined(element, m.Groups["name"].Value)) return L("プレビューの外の要素を参照する Binding", "Binding that refers to elements outside the preview");
                 foreach (Match m in TypeExtension.Matches(trimmed))
-                    if (!TypeAllowed(element, m.Groups["type"].Value)) return "プレビュー対象外の型の参照";
-                if (ForeignPrefix(element, trimmed)) return "プレビュー対象外の型の参照";
+                    if (!TypeAllowed(element, m.Groups["type"].Value)) return L("プレビュー対象外の型の参照", "reference to a type excluded from the preview");
+                if (ForeignPrefix(element, trimmed)) return L("プレビュー対象外の型の参照", "reference to a type excluded from the preview");
                 return null;
             }
             if (!typed || propertyType == null)
-                return LocationText.IsMatch(trimmed) ? "外部のファイル・URL の参照" : null;
+                return LocationText.IsMatch(trimmed) ? L("外部のファイル・URL の参照", "reference to an external file or URL") : null;
             if (propertyType == typeof(Uri) || typeof(System.Windows.Media.ImageSource).IsAssignableFrom(propertyType))
-                return "外部のファイル・URL の参照";
+                return L("外部のファイル・URL の参照", "reference to an external file or URL");
             // Font families may name font files ("file:///x.ttf#Name", "\\server\share\#Name"); cursors may name .cur files.
             if (propertyType == typeof(System.Windows.Media.FontFamily) && (LocationText.IsMatch(trimmed) || trimmed.IndexOfAny(new[] { '/', '#' }) >= 0))
-                return "外部のフォント ファイルの参照";
+                return L("外部のフォント ファイルの参照", "reference to an external font file");
             if (propertyType == typeof(System.Windows.Input.Cursor) && !Regex.IsMatch(trimmed, "^[A-Za-z]+$"))
-                return "外部のカーソル ファイルの参照";
-            if (propertyType == typeof(Type) && !TypeAllowed(element, trimmed)) return "プレビュー対象外の型の参照";
+                return L("外部のカーソル ファイルの参照", "reference to an external cursor file");
+            if (propertyType == typeof(Type) && !TypeAllowed(element, trimmed)) return L("プレビュー対象外の型の参照", "reference to a type excluded from the preview");
             return null;
         }
 
@@ -457,7 +458,7 @@ namespace QuickLook.Plugin.FAMLViewer
             string prop = ((string)setter.Attribute("Property"))?.Trim();
             if (string.IsNullOrEmpty(prop)) return null;
             string bare = prop.Substring(prop.LastIndexOf('.') + 1);
-            if (LocationProperties.Contains(bare) || DeniedProperties.Contains(bare)) return "外部の参照・ポップアップなどの設定";
+            if (LocationProperties.Contains(bare) || DeniedProperties.Contains(bare)) return L("外部の参照・ポップアップなどの設定", "external reference, popup or similar setting");
             Type owner = null;
             int dot = prop.LastIndexOf('.');
             if (dot > 0) owner = ResolveTypeName(setter, prop.Substring(0, dot));
@@ -519,7 +520,7 @@ namespace QuickLook.Plugin.FAMLViewer
                 if (valueElement != null && !hasValue) valueElement.Remove();
                 bool hasTarget = element.Attribute("Property") != null || element.Name.LocalName == "Condition" && element.Attribute("Binding") != null;
                 if (hasTarget && (hasValue || element.Name.LocalName != "Setter")) continue;
-                result.Removed.Add($"{Describe(element)}: 対象プロパティまたは値を除外したため削除");
+                result.Removed.Add($"{Describe(element)}: {L("対象プロパティまたは値を除外したため削除", "removed because its target property or value was excluded")}");
                 element.Remove();
             }
         }
@@ -568,11 +569,11 @@ namespace QuickLook.Plugin.FAMLViewer
                 : parent != null && Regex.IsMatch(parent.Name.LocalName, @"\.(Content|Child|Children|Items|Header|ToolTip|Inlines)$"));
             if (!visualSlot || element.Name.NamespaceName == P && DeniedTypes.Contains(element.Name.LocalName))
             {
-                result.Removed.Add($"{label}: プレビュー対象外の型");
+                result.Removed.Add($"{label}: {L("プレビュー対象外の型", "type excluded from the preview")}");
                 element.Remove();
                 return;
             }
-            result.Removed.Add($"{label}: プレビュー対象外の型 (プレースホルダーで表示)");
+            result.Removed.Add($"{label}: {L("プレビュー対象外の型 (プレースホルダーで表示)", "type excluded from the preview (shown as a placeholder)")}");
             var placeholder = new XElement(Pn + "Border",
                 new XAttribute("BorderBrush", "#99808080"), new XAttribute("BorderThickness", "1"), new XAttribute("Background", "#14808080"),
                 new XAttribute("MinHeight", "22"), new XAttribute("Padding", "6,2"),
@@ -628,7 +629,7 @@ namespace QuickLook.Plugin.FAMLViewer
                 {
                     var m = Regex.Match(attribute.Value.Trim(), @"^\{StaticResource\s+(?:ResourceKey\s*=\s*)?(?<key>[^{}\s]+)\s*\}$");
                     if (!m.Success || keys.Contains(m.Groups["key"].Value)) continue;
-                    result.Removed.Add($"{Describe(element)} の {QualifiedName(element, attribute)}: リソース '{m.Groups["key"].Value}' が見つからない");
+                    result.Removed.Add(L($"{Describe(element)} の {QualifiedName(element, attribute)}: リソース '{m.Groups["key"].Value}' が見つからない", $"{QualifiedName(element, attribute)} of {Describe(element)}: resource '{m.Groups["key"].Value}' not found"));
                     attribute.Remove();
                 }
         }
@@ -640,7 +641,7 @@ namespace QuickLook.Plugin.FAMLViewer
             var info = (System.Xml.IXmlLineInfo)element;
             int line = info.HasLineInfo() ? info.LineNumber : 0;
             if (line > 0 && _lineMap != null) line = _lineMap(line, info.LinePosition);   // the FAML line (the XAML may have fewer)
-            return line > 0 ? $"{name} ({line} 行)" : name;
+            return line > 0 ? L($"{name} ({line} 行)", $"{name} (line {line})") : name;
         }
 
         private static double ParseSize(string value) =>

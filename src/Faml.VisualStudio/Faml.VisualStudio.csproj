@@ -4,7 +4,7 @@
     language service (preview and IntelliSense), adds "Convert to XAML-compatible syntax", and ships
     WPF project templates together with the FAML NuGet packages they reference.
     Build with Visual Studio MSBuild:  msbuild src/Faml.VisualStudio/Faml.VisualStudio.csproj -restore -p:Configuration=Release
-    The VSIX version is FamlVsixVersion (Directory.Build.props: 1.5.0.2 for 1.5.0-beta.2); it bundles the WPFExtension.FAMLFramework package of
+    The VSIX version is FamlVsixVersion (Directory.Build.props: 1.5.0.3 for 1.5.0-beta.3); it bundles the WPFExtension.FAMLFramework package of
     that version. The template's target framework (net10.0-windows or net11.0-windows) is chosen in the template wizard.
   -->
   <PropertyGroup>
@@ -50,8 +50,14 @@
     <Reference Include="PresentationFramework" />
     <Reference Include="PresentationCore" />
     <Reference Include="WindowsBase" />
+    <!-- Japanese and English messages (shared with the compiler and the other tools). -->
+    <Compile Include="..\Faml.Compiler\FamlText.cs" Link="FamlText.cs" />
     <VSCTCompile Include="FamlPackage.vsct" ResourceName="Menus.ctmenu" />
     <Content Include="Faml.pkgdef" IncludeInVSIX="true" />
+    <Content Include="en-US\Extension.vsixlangpack" IncludeInVSIX="true" />
+    <!-- The icon (assets/faml-icon.svg, rendered): the extension's icon (128 px) and preview image (256 px). -->
+    <Content Include="..\..\assets\faml-icon-128.png" Link="Resources/faml-icon-128.png" IncludeInVSIX="true" />
+    <Content Include="..\..\assets\faml-icon-256.png" Link="Resources/faml-icon-256.png" IncludeInVSIX="true" />
     <None Include="source.extension.vsixmanifest" SubType="Designer" />
   </ItemGroup>
 

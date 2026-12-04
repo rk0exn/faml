@@ -1,6 +1,9 @@
 using System.Xml.Linq;
 using Faml.VisualStudio;
 
+// The checks match the English messages.
+FamlText.Set("en");
+
 // Verifies that the Visual Studio "Convert to XAML-compatible syntax" rewrite is semantics-preserving:
 // for every .faml file in the repository the converted file must be well-formed XML, contain no
 // FAML-only syntax, and compile to exactly the same generated code with the same backend.

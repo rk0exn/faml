@@ -1,0 +1,66 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path="Directory.Build.props" />
+    <File Path="README.md" />
+    <File Path="README.en.md" />
+  </Folder>
+  <Folder Name="/Solution Items/assets/">
+    <File Path="assets/faml-icon.svg" />
+  </Folder>
+  <Folder Name="/Solution Items/.github/">
+    <File Path=".github/workflows/verify.yml" />
+  </Folder>
+  <Folder Name="/Solution Items/buildTransitive/">
+    <File Path="buildTransitive/Faml.ProjectItemsSchema.xaml" />
+    <File Path="buildTransitive/Faml.xaml" />
+    <File Path="buildTransitive/WPFExtension.FAMLFramework.props" />
+    <File Path="buildTransitive/WPFExtension.FAMLFramework.targets" />
+  </Folder>
+  <Folder Name="/Solution Items/docs/">
+    <File Path="docs/RESULTS.md" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Faml.Compiler/Faml.Compiler.csproj" />
+    <Project Path="src/Faml.Generator/Faml.Generator.csproj" />
+    <Project Path="src/Faml.VisualStudio/Faml.VisualStudio.csproj" />
+    <Project Path="src/QuickLook.Plugin.FAMLViewer/QuickLook.Plugin.FAMLViewer.csproj" />
+    <Project Path="src/WPFExtension.FAMLFramework/WPFExtension.FAMLFramework.csproj" />
+    <Project Path="src/x2fmigrate/x2fmigrate.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/Faml.Sample/Faml.Sample.csproj" />
+  </Folder>
+  <Folder Name="/samples/Faml.TaskManager/">
+    <Project Path="samples/Faml.TaskManager/TaskManager.Core/TaskManager.Core.csproj" />
+    <Project Path="samples/Faml.TaskManager/TaskManager.Faml/TaskManager.Faml.csproj" />
+    <Project Path="samples/Faml.TaskManager/TaskManager.StartupBench/TaskManager.StartupBench.csproj" />
+    <Project Path="samples/Faml.TaskManager/TaskManager.Xaml/TaskManager.Xaml.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <File Path="tests/run-all.ps1" />
+    <Project Path="tests/Faml.Benchmark/Faml.Benchmark.csproj" />
+    <Project Path="tests/Faml.CSharp73Checks/Faml.CSharp73Checks.csproj" />
+    <Project Path="tests/Faml.FSharpBuilderChecks/Faml.FSharpBuilderChecks.fsproj" />
+    <Project Path="tests/Faml.ModernWpfChecks/Faml.ModernWpfChecks.csproj" />
+    <Project Path="tests/Faml.Net481Checks/Faml.Net481Checks.csproj" />
+    <Project Path="tests/Faml.Net48Checks/Faml.Net48Checks.csproj" />
+    <Project Path="tests/Faml.NxConsoleChecks/Faml.NxConsoleChecks.csproj" />
+    <Project Path="tests/Faml.NxConsoleXamlChecks/Faml.NxConsoleXamlChecks.csproj" />
+    <Project Path="tests/Faml.RuntimeChecks/Faml.RuntimeChecks.csproj" />
+    <!-- Must fail with FAML001 (tests/run-all.ps1 checks the diagnostic): not part of a solution build. -->
+    <Project Path="tests/Faml.SourceGeneratorDiagnostics/Faml.SourceGeneratorDiagnostics.csproj">
+      <Build Project="false" />
+    </Project>
+    <Project Path="tests/Faml.WebView2Checks/Faml.WebView2Checks.csproj" />
+    <Project Path="tests/Faml.WpfLiteralChecks/Faml.WpfLiteralChecks.csproj" />
+    <Project Path="tests/Faml.XamlSyntaxChecks/Faml.XamlSyntaxChecks.csproj" />
+    <Project Path="tests/Faml.XamlUpgradeChecks/Faml.XamlUpgradeChecks.csproj" />
+    <Project Path="tests/QuickLook.FAMLViewerChecks/QuickLook.FAMLViewerChecks.csproj" />
+  </Folder>
+  <Folder Name="/tests/Faml.FSharpInteropChecks/">
+    <Project Path="tests/Faml.FSharpInteropChecks/Faml.FSharpInteropChecks.fsproj" />
+    <Project Path="tests/Faml.FSharpInteropChecks/View/View.csproj" />
+  </Folder>
+</Solution>

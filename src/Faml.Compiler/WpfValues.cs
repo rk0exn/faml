@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using static FamlText;
 
 // Converts an attribute literal to a C# expression of the property's type, at build time. The conversion is chosen by
 // the property type and its [TypeConverter] (the property's own first, as XAML does), read from the reference
@@ -127,7 +128,7 @@ static class WpfValues
                 return "((" + type.CSharp + ")new " + c.CSharp + "().ConvertFromInvariantString(" + Quote(text) + "))";
         }
         catch (Exception ex) when (ex is FormatException or OverflowException) { throw Invalid(property, text); }
-        throw new FamlException($"Unsupported or invalid literal '{text}' for '{property}' ({type.FullName}).");
+        throw new FamlException(L($"'{property}' ({type.FullName}) のリテラル '{text}' が不正か、対応していません。", $"Unsupported or invalid literal '{text}' for '{property}' ({type.FullName})."));
     }
 
     // Commands as XAML's CommandConverter reads them: Class.Member, or a member of the built-in command classes.
@@ -204,7 +205,7 @@ static class WpfValues
     {
         if (!value.StartsWith('#')) return StaticMember(types, "System.Windows.Media.Colors", value);
         string h = value[1..];
-        if (h.Length is not (3 or 4 or 6 or 8) || h.Any(c => !Uri.IsHexDigit(c))) throw new FamlException($"Invalid color '{value}'.");
+        if (h.Length is not (3 or 4 or 6 or 8) || h.Any(c => !Uri.IsHexDigit(c))) throw new FamlException(L($"色 '{value}' が不正です。", $"Invalid color '{value}'."));
         if (h.Length is 3 or 4) h = string.Concat(h.Select(c => new string(c, 2)));
         if (h.Length == 6) h = "FF" + h;
         return "global::System.Windows.Media.Color.FromArgb(0x" + h[..2] + ", 0x" + h[2..4] + ", 0x" + h[4..6] + ", 0x" + h[6..8] + ")";
@@ -239,7 +240,7 @@ static class WpfValues
     static bool AsciiLetter(char c) => c is >= 'a' and <= 'z' or >= 'A' and <= 'Z';
     // Neither NaN nor infinite (double.IsFinite, which .NET Framework lacks).
     internal static bool Finite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
-    static FamlException Invalid(string prop, string value) => new($"Unsupported or invalid literal '{value}' for '{prop}'.");
+    static FamlException Invalid(string prop, string value) => new(L($"'{prop}' のリテラル '{value}' が不正か、対応していません。", $"Unsupported or invalid literal '{value}' for '{prop}'."));
     static string Char(char c) => c switch { '\\' => "'\\\\'", '\'' => "'\\''", _ when char.IsControl(c) => "'\\u" + ((int)c).ToString("x4") + "'", _ => "'" + c + "'" };
 
     public static string Quote(string value)
