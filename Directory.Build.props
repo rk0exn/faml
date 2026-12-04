@@ -1,11 +1,27 @@
 <Project>
   <!--
     FAML release. One edition since v1.5.0: the WPF package contains the tools (compiler, source generator, x2fmigrate)
-    for .NET 10 and .NET 11, and a build uses those of FamlToolDotNetVersion (10, 11 or Auto: the SDK's .NET).
+    for .NET 10, .NET 11 and .NET Framework 4.8, and a build uses those of FamlToolDotNetVersion (10, 11, Framework or
+    Auto). See buildTransitive\WPFExtension.FAMLFramework.props.
+
+    Versions:
+      FamlReleaseVersion  1.5.0          numeric version (assembly versions 1.5.0.0; the template wizard's identity)
+      FamlVersionSuffix   beta.2         prerelease label (beta.N or rc.N; empty for the final release: -p:FamlVersionSuffix=)
+      FamlPackageVersion  1.5.0-beta.2   NuGet package and informational versions
+      FamlVsixVersion     1.5.0.2        VSIX Identity Version (numeric only): beta.N -> .N, rc.N -> .(100+N), final -> .1000,
+                                         so every later prerelease and the final release update an installed extension
+                                         (v1.5.0-beta.1 shipped the VSIX as 1.5.0).
   -->
   <PropertyGroup>
     <FamlReleaseVersion Condition="'$(FamlReleaseVersion)' == ''">1.5.0</FamlReleaseVersion>
+    <FamlVersionSuffix>beta.2</FamlVersionSuffix>
     <FamlPackageVersion>$(FamlReleaseVersion)</FamlPackageVersion>
+    <FamlPackageVersion Condition="'$(FamlVersionSuffix)' != ''">$(FamlReleaseVersion)-$(FamlVersionSuffix)</FamlPackageVersion>
+    <_FamlSuffixKind>$([System.Text.RegularExpressions.Regex]::Match('$(FamlVersionSuffix)', '^(beta|rc)(?=\.\d+$)').Value)</_FamlSuffixKind>
+    <_FamlSuffixNumber>$([System.Text.RegularExpressions.Regex]::Match('$(FamlVersionSuffix)', '\d+$').Value)</_FamlSuffixNumber>
+    <FamlVsixVersion Condition="'$(FamlVersionSuffix)' == ''">$(FamlReleaseVersion).1000</FamlVsixVersion>
+    <FamlVsixVersion Condition="'$(_FamlSuffixKind)' == 'beta'">$(FamlReleaseVersion).$(_FamlSuffixNumber)</FamlVsixVersion>
+    <FamlVsixVersion Condition="'$(_FamlSuffixKind)' == 'rc'">$(FamlReleaseVersion).$([MSBuild]::Add(100, $(_FamlSuffixNumber)))</FamlVsixVersion>
     <_FamlSdkIs11 Condition="'$(NETCoreSdkVersion)' != '' and $([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '11.0.100'))">true</_FamlSdkIs11>
     <!-- Target framework of the test and sample applications in this repository: the newest .NET the SDK builds. -->
     <FamlToolTargetFramework>net10.0</FamlToolTargetFramework>

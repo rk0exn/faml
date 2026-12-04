@@ -1,14 +1,20 @@
 # Runs the FAML regression checks. The repository's test applications target the newest .NET the SDK builds
 # (FamlToolTargetFramework); the package check also builds projects with only one .NET SDK (10 or 11) at a time.
-param([switch]$SkipPackageCheck)
+#   -LogDirectory <dir>   also writes each check's full output to <dir>\<check>.log (CI uploads them)
+# On GitHub Actions the results are also written to the job summary ($env:GITHUB_STEP_SUMMARY).
+param([switch]$SkipPackageCheck, [string]$LogDirectory)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $results = [ordered]@{}
 $nxConsoleDir = if ($env:NxConsoleSourceDir) { $env:NxConsoleSourceDir } else { 'S:\source\NxConsole' }
 $nxConsoleTests = 'Faml.CSharp73Checks', 'Faml.NxConsoleChecks', 'Faml.NxConsoleXamlChecks', 'Faml.Net48Checks', 'Faml.Net481Checks'
+if ($LogDirectory) { New-Item -ItemType Directory -Force $LogDirectory | Out-Null }
 function Step([string]$name, [scriptblock]$body) {
+    $started = Get-Date
     $output = & $body 2>&1 | Out-String
     $ok = $LASTEXITCODE -eq 0
+    if ($LogDirectory) { Set-Content -LiteralPath (Join-Path $LogDirectory (($name -split ' ')[0] + '.log')) -Value $output -Encoding utf8 }
+    Write-Host ("{0} {1} ({2:n0} s)" -f $(if ($ok) { 'PASS' } else { 'FAIL' }), $name, ((Get-Date) - $started).TotalSeconds)
     $last = ($output.Trim() -split "`r?`n" | Select-Object -Last 1)
     $script:results[$name] = "$(if ($ok) { 'PASS' } else { 'FAIL' })  $last"
     if (-not $ok) { Write-Host $output }
@@ -95,4 +101,12 @@ if (-not $SkipPackageCheck) { Step 'Faml.PackageChecks (package; template and or
 
 Write-Host 'FAML checks:'
 $results.GetEnumerator() | ForEach-Object { Write-Host ("  {0,-55} {1}" -f $_.Key, $_.Value) }
+if ($env:GITHUB_STEP_SUMMARY) {
+    $rows = $results.GetEnumerator() | ForEach-Object {
+        $state, $detail = $_.Value -split '\s{2,}', 2
+        $icon = switch ($state) { 'PASS' { '✅' } 'SKIP' { '⏭️' } default { '❌' } }
+        "| $icon $state | $($_.Key) | $(($detail -replace '\|', '\|').Trim()) |"
+    }
+    @('## FAML checks', '', '| Result | Check | Detail |', '| --- | --- | --- |') + $rows | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+}
 if ($results.Values | Where-Object { $_.StartsWith('FAIL') }) { exit 1 }

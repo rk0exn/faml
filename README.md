@@ -4,10 +4,10 @@ FAML は WPF 専用の、XML 系マークアップから UI ツリーをビル�
 
 **WPF の XAML の機能を完全に実装したものではありません。** 未対応の構文やプロジェクトはエラーになります。既存アプリの移行に使用する前に、そのアプリのビルドと動作の検証が必要です。
 
-## 最新リリース: v1.5.0
+## v1.5.0 (現在のソース: `1.5.0-beta.2`。最新のリリース: [v1.5.0-beta.1](https://github.com/rk0exn/faml/releases/tag/v1.5.0-beta.1))
 
 - **既存の WPF アプリをそのまま FAML に:** `WPFExtension.FAMLFramework` を参照するだけで、通常の WPF プロジェクトの XAML をビルド時に x2fmigrate が FAML に変換してコンパイルします。`.xaml` もコードビハインドも、Visual Studio での編集も通常の WPF のままです。TaskManager の XAML 版では、参照を加えるだけで .NET 11 での起動 (最初のフレームまで) が 13% 速くなり、手で FAML に書き直した版と同じになりました ([詳細](#既存の-wpf-アプリxaml-の自動アップグレード)、[測定](docs/RESULTS.md))。
-- **版の区分を撤去:** N10 / N11 / NGlobal の区別をなくし、1 つのパッケージ (`1.5.0`) と 1 つの拡張機能で .NET 10 / .NET 11 と .NET Framework 4.8 / 4.8.1 の WPF に対応します ([詳細](#faml-のツールの-net-と配布物))。
+- **版の区分を撤去:** N10 / N11 / NGlobal の区別をなくし、1 つのパッケージ (`WPFExtension.FAMLFramework`) と 1 つの拡張機能で .NET 10 / .NET 11 と .NET Framework 4.8 / 4.8.1 の WPF に対応します ([詳細](#faml-のツールの-net-と配布物))。
 - **.NET Framework 版のツールを同梱:** コンパイラーと x2fmigrate の .NET Framework 4.8 版をパッケージに含めました。.NET 10 / 11 SDK のない環境 (旧形式の .NET Framework プロジェクトを Visual Studio の MSBuild でビルドする場合など) でも、FAML のコンパイルと XAML の自動アップグレードが動作します。ツールは `FamlToolDotNetVersion` (`10` / `11` / `Framework` / `Auto`) で選択します。
 - **コンパイラー:** 要素のテキスト内容 (`<TextBlock>こんにちは</TextBlock>`、`<Button>OK</Button>`、インライン要素との混在)、`x:ClassModifier`、`x:FieldModifier` に対応しました。
 
@@ -21,7 +21,7 @@ FAML は WPF 専用の、XML 系マークアップから UI ツリーをビル�
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="WPFExtension.FAMLFramework" Version="1.5.0" />
+  <PackageReference Include="WPFExtension.FAMLFramework" Version="1.5.0-beta.2" />
 </ItemGroup>
 ```
 
@@ -100,7 +100,7 @@ WPF バックエンドは特定のライブラリに依存しない汎用の規�
 
 ### FAML のツールの .NET と配布物
 
-v1.5.0 から版の区分 (v1.2.0 から v1.4.0 までの N10 / N11 / NGlobal) はありません。パッケージ `WPFExtension.FAMLFramework` `1.5.0` は、WPF ライブラリー (`net10.0-windows`、`net11.0-windows`、`net481`、`net48`) と、3 種類の FAML のツールを含みます。.NET 10 / 11 と .NET Framework 4.8 / 4.8.1 の WPF に使えます。
+v1.5.0 から版の区分 (v1.2.0 から v1.4.0 までの N10 / N11 / NGlobal) はありません。パッケージ `WPFExtension.FAMLFramework` (`1.5.0-beta.2`) は、WPF ライブラリー (`net10.0-windows`、`net11.0-windows`、`net481`、`net48`) と、3 種類の FAML のツールを含みます。.NET 10 / 11 と .NET Framework 4.8 / 4.8.1 の WPF に使えます。
 
 | `FamlToolDotNetVersion` | ツール (パッケージ内) | 必要なもの | ソースジェネレーター |
 | --- | --- | --- | --- |
@@ -110,7 +110,8 @@ v1.5.0 から版の区分 (v1.2.0 から v1.4.0 までの N10 / N11 / NGlobal) �
 
 - **ツールの選択:** プロジェクト ファイル (または `Directory.Build.props`、`-p:`) で指定します。`Auto` (または未指定) では、.NET 11 SDK でビルドすると `11`、.NET 10 SDK では `10`、.NET SDK がない場合 (旧形式のプロジェクト、.NET 9 以前の SDK) は `Framework` を使用します。選択したツールの SDK がない場合は、理由を示すビルド エラーになります。3 種類のツールは同じコードを生成します (`tests/Faml.CompilerChecks` で、リポジトリのすべての `.faml` について確認しています)。
 - **プロジェクト テンプレート:** 「FAML WPF Application」は、作成時のダイアログで .NET 10 / .NET 11 を選択します (インストール済みの最新の SDK を既定で選択)。選択した .NET をターゲット フレームワークと `FamlToolDotNetVersion` に設定します。
-- **配布物:** GitHub の Releases で配布します (VSIX、NuGet パッケージ、コマンドライン ツール、QuickLook プラグイン)。VSIX のバージョンは `1.5.0` で、v1.4.0 のどの版 (`1.4.0.10` / `1.4.0.11` / `1.4.0.100`) からも更新できます。
+- **配布物:** GitHub の Releases で配布します (VSIX、NuGet パッケージ、コマンドライン ツール、QuickLook プラグイン)。
+- **バージョン:** `Directory.Build.props` の `FamlReleaseVersion` (`1.5.0`) と `FamlVersionSuffix` (`beta.2`、正式版では空) から決まります。NuGet パッケージは `1.5.0-beta.2`、アセンブリは `1.5.0.0` です。VSIX のバージョンは数字だけなので、`beta.N` は `1.5.0.N`、`rc.N` は `1.5.0.(100+N)`、正式版は `1.5.0.1000` とし、後のプレリリースと正式版がインストール済みの拡張機能 (v1.5.0-beta.1 は `1.5.0`、v1.4.0 は `1.4.0.10` / `.11` / `.100`) を更新できるようにしています。
 - 単体のコマンドライン ツール (`Faml.Compiler`、`x2fmigrate`) は、.NET 10 版 (.NET 10 がなければ新しいメジャー バージョンで実行。`RollForward=Major`) と .NET Framework 4.8 版を配布します。
 - ソースツリーでは、コンパイラー、ソースジェネレーター、x2fmigrate、WPF ライブラリーは .NET 10 版と .NET 11 版の両方を (.NET 10 SDK では .NET 10 版のみを) ビルドし、コンパイラーと x2fmigrate は .NET Framework 4.8 版もビルドします。テストとサンプルは、SDK がビルドできる最新の .NET を対象にします (`FamlToolTargetFramework`)。パッケージの作成には .NET 11 SDK が必要です。
 - 過去の配布物: v1.0.0 は .NET Framework 4.8 対応前、v1.1.0 は .NET 11 版のみ、v1.2.0 は非同期ツリー構築の導入前、v1.3.0 は IntelliSense の強化と .NET の選択の導入前、v1.4.0 は XAML の自動アップグレードの導入前です (v1.2.0 から v1.4.0 までは版ごとの配布物)。
@@ -184,6 +185,13 @@ src/x2fmigrate/bin/Release/net10.0/x2fmigrate.exe C:\path\App.csproj --output C:
 ビルド時の自動アップグレードとは異なり、`.faml` のソースを作ります。移行元を変更せず、新しいディレクトリのコピーで FAML 化とビルドを行い、ビルド成功時のみ出力先を公開します。出力先が存在する場合は上書きしません。生成プロジェクトは現在、このソースツリーの FAML フレームワークに絶対パスで参照するため、移動先でも利用するには参照の調整が必要です。ビルド成功は UI の動作保証ではありません。
 
 ## 検証
+
+GitHub Actions ([`.github/workflows/verify.yml`](.github/workflows/verify.yml)) が、`main` への push、プル リクエスト、`v*` タグ、手動実行のたびに、Windows Server 2025 (Visual Studio 2026) のランナーで次を実行します。
+
+- **Regression checks:** `tests/run-all.ps1` の全検証 (パッケージの検証を含む)。結果はジョブの概要に表として表示し、各検証の出力は成果物 `check-logs` に保存します。NxConsole のソースと QuickLook を使う検証は、ランナーにないため SKIP になります。
+- **Build deliverables:** NuGet パッケージ、VSIX、コマンドライン ツールをビルドし、バージョン (`FamlPackageVersion`、`FamlVsixVersion`) を確認して、SHA-256 とともに成果物 `faml-<バージョン>` として保存します。リリースは作成しません。
+
+ローカルでは次のとおり実行します。
 
 - `pwsh -NoProfile -File tests/run-all.ps1` (以下の検証を一括実行。`-SkipPackageCheck` でパッケージの検証を省略)
 - `pwsh -NoProfile -File tests/Faml.PackageChecks/check.ps1` (パッケージ、テンプレートのプロジェクト、通常の WPF プロジェクトを、.NET 10 SDK と .NET 11 SDK のそれぞれだけでビルドして実行)

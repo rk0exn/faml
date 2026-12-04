@@ -11,7 +11,7 @@ namespace Faml.VisualStudio
     /// <c>%LOCALAPPDATA%\Faml\packages</c>, which generated projects use through
     /// <c>RestoreAdditionalProjectSources</c>. The folder does not change when the extension is updated, unlike
     /// the extension's install folder, and works for Visual Studio and command-line restores alike.
-    /// Also supplies <c>$famlversion$</c> (the package version, e.g. 1.5.0), <c>$famltargetframework$</c>
+    /// Also supplies <c>$famlversion$</c> (the package version, e.g. 1.5.0-beta.2), <c>$famltargetframework$</c>
     /// (net10.0-windows or net11.0-windows) and <c>$famltoolsetting$</c>: the wizard asks which .NET to use
     /// (<see cref="FamlDotNetDialog"/>; the newest installed SDK is preselected) and writes it as the project's target
     /// framework and as <c>FamlToolDotNetVersion</c> (the .NET of the FAML tools).

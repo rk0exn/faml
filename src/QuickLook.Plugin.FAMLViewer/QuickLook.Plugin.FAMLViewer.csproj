@@ -13,7 +13,7 @@
     <Nullable>disable</Nullable>
     <AssemblyName>QuickLook.Plugin.FAMLViewer</AssemblyName>
     <RootNamespace>QuickLook.Plugin.FAMLViewer</RootNamespace>
-    <Version>$(FamlReleaseVersion)</Version>
+    <Version>$(FamlPackageVersion)</Version>
     <QuickLookDir Condition="'$(QuickLookDir)' == '' and Exists('$(LOCALAPPDATA)\Programs\QuickLook\QuickLook.Common.dll')">$(LOCALAPPDATA)\Programs\QuickLook\</QuickLookDir>
     <QuickLookDir Condition="'$(QuickLookDir)' == '' and Exists('$(ProgramFiles)\QuickLook\QuickLook.Common.dll')">$(ProgramFiles)\QuickLook\</QuickLookDir>
     <FamlCompilerPath>$(MSBuildThisFileDirectory)..\Faml.Compiler\bin\$(Configuration)\$(FamlToolTargetFramework)\Faml.Compiler.dll</FamlCompilerPath>
