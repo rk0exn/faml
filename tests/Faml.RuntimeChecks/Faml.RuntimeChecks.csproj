@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>$(FamlToolTargetFramework)-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Nullable>enable</Nullable>
+    <FamlCompilerPath>$(MSBuildThisFileDirectory)..\..\src\Faml.Compiler\bin\$(Configuration)\$(FamlToolTargetFramework)\Faml.Compiler.dll</FamlCompilerPath>
+  </PropertyGroup>
+  <Import Project="../../buildTransitive/WPFExtension.FAMLFramework.props" />
+  <ItemGroup>
+    <ProjectReference Include="../../samples/Faml.Sample/Faml.Sample.csproj" />
+  </ItemGroup>
+  <Import Project="../../buildTransitive/WPFExtension.FAMLFramework.targets" />
+</Project>
+

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(FamlToolTargetFramework)-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <FamlBackend>wpf</FamlBackend>
+  </PropertyGroup>
+  <Import Project="../../buildTransitive/WPFExtension.FAMLFramework.props" />
+  <Import Project="../../buildTransitive/WPFExtension.FAMLFramework.targets" />
+</Project>

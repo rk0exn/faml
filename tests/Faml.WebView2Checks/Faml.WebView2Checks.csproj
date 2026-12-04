@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- FAML with WebView2: both Microsoft.Web.WebView2.Wpf.WebView2 (HwndHost) and WebView2CompositionControl are
+       declared in MainWindow.faml with events wired in markup. Program shows the window briefly and drives both
+       controls through initialization, navigation, script execution, web messages and rendering. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- WebView2CompositionControl uses the Windows SDK projection, which requires a Windows 10 (17763+) TFM. -->
+    <TargetFramework>$(FamlToolTargetFramework)-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <FamlCompilerPath>$(MSBuildThisFileDirectory)..\..\src\Faml.Compiler\bin\$(Configuration)\$(FamlToolTargetFramework)\Faml.Compiler.dll</FamlCompilerPath>
+  </PropertyGroup>
+  <Import Project="../../buildTransitive/WPFExtension.FAMLFramework.props" />
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4314.35" />
+    <ProjectReference Include="../../src/WPFExtension.FAMLFramework/WPFExtension.FAMLFramework.csproj" />
+  </ItemGroup>
+  <Import Project="../../buildTransitive/WPFExtension.FAMLFramework.targets" />
+</Project>

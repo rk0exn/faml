@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>$(FamlToolTargetFramework)-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <NoWarn>$(NoWarn);CS8632</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="System.IO" />
+    <Compile Include="../../src/Faml.Compiler/*.cs" Exclude="../../src/Faml.Compiler/Program.cs" Link="Compiler/%(Filename)%(Extension)" />
+    <Compile Include="../../src/Faml.VisualStudio/FamlXamlSyntax.cs;../../src/Faml.VisualStudio/FamlBuiltInCompletion.cs;../../src/Faml.VisualStudio/FamlMarkup.cs;../../src/Faml.VisualStudio/FamlTypeCatalog.cs;../../src/Faml.VisualStudio/FamlValidator.cs" Link="VisualStudio/%(Filename)%(Extension)" />
+    <PackageReference Include="System.Reflection.MetadataLoadContext" Version="10.0.15" />
+  </ItemGroup>
+</Project>

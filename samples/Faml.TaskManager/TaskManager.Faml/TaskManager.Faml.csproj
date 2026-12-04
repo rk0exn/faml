@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Task manager, FAML build: App.faml and MainWindow.faml are compiled to C# at build time (no BAML). -->
+  <Import Project="../TaskManager.Apps.props" />
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- Common-Controls v6, PerMonitorV2 DPI awareness, long paths (shared by both builds). -->
+    <ApplicationManifest>..\Shared\App.manifest</ApplicationManifest>
+    <AssemblyTitle>Task Manager (FAML)</AssemblyTitle>
+    <FamlCompilerPath>$(MSBuildThisFileDirectory)..\..\..\src\Faml.Compiler\bin\$(Configuration)\$(FamlToolTargetFramework)\Faml.Compiler.dll</FamlCompilerPath>
+  </PropertyGroup>
+  <Import Project="../../../buildTransitive/WPFExtension.FAMLFramework.props" />
+  <ItemGroup>
+    <AssemblyMetadata Include="TaskManager.Implementation" Value="FAML" />
+    <Compile Include="../Shared/*.cs" Link="%(Filename)%(Extension)" />
+    <ProjectReference Include="../TaskManager.Core/TaskManager.Core.csproj" />
+    <ProjectReference Include="../../../src/WPFExtension.FAMLFramework/WPFExtension.FAMLFramework.csproj" />
+  </ItemGroup>
+  <Import Project="../../../buildTransitive/WPFExtension.FAMLFramework.targets" />
+</Project>

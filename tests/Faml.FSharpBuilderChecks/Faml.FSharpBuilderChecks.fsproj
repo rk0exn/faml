@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>$(FamlToolTargetFramework)-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <FamlBackend>wpf-fsharp</FamlBackend>
+    <FamlCompilerPath>$(MSBuildThisFileDirectory)..\..\src\Faml.Compiler\bin\$(Configuration)\$(FamlToolTargetFramework)\Faml.Compiler.dll</FamlCompilerPath>
+  </PropertyGroup>
+  <Import Project="../../buildTransitive/WPFExtension.FAMLFramework.props" />
+  <ItemGroup>
+    <Compile Include="Program.fs" />
+    <ProjectReference Include="../../src/WPFExtension.FAMLFramework/WPFExtension.FAMLFramework.csproj" />
+  </ItemGroup>
+  <Import Project="../../buildTransitive/WPFExtension.FAMLFramework.targets" />
+</Project>

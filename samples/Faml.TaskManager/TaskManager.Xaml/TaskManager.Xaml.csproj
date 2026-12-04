@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Task manager, XAML build: ordinary WPF (markup compiled to BAML, parsed at run time). The .xaml files are
+       generated from ..\TaskManager.Faml\*.faml by ..\Sync-XamlTwin.ps1 and must not be edited by hand. -->
+  <Import Project="../TaskManager.Apps.props" />
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- Common-Controls v6, PerMonitorV2 DPI awareness, long paths (shared by both builds). -->
+    <ApplicationManifest>..\Shared\App.manifest</ApplicationManifest>
+    <AssemblyTitle>Task Manager (XAML)</AssemblyTitle>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="TaskManager.Implementation" Value="XAML" />
+    <Compile Include="../Shared/*.cs" Link="%(Filename)%(Extension)" />
+    <ProjectReference Include="../TaskManager.Core/TaskManager.Core.csproj" />
+  </ItemGroup>
+</Project>

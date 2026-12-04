@@ -1,0 +1,22 @@
+<Window x:Class="Faml.ModernWpfChecks.FamlWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:ui="clr-namespace:ModernWpf.Controls;assembly=ModernWpf.Controls"
+        xmlns:uix="clr-namespace:ModernWpf.Controls;assembly=ModernWpf"
+        xmlns:uip="clr-namespace:ModernWpf.Controls.Primitives;assembly=ModernWpf"
+        mc:Ignorable="d"
+        uip:WindowHelper.UseModernWindowStyle="True"
+        Title="ModernWpf + FAML" Width="640" Height="520">
+  <uix:SimpleStackPanel x:Name="Root" Spacing="12" Margin="24">
+    <TextBlock x:Name="Heading" Text="ModernWpf + FAML" Style="{StaticResource TitleTextBlockStyle}" />
+    <Button x:Name="AccentButton" Content="Accent" Style="{StaticResource AccentButtonStyle}" Click="OnAccentClick" />
+    <ui:ToggleSwitch x:Name="DarkToggle" Header="Dark theme" IsOn="False" Toggled="OnToggled" />
+    <ui:NumberBox x:Name="Number" Header="Value" Value="42" Minimum="0" Maximum="100" SpinButtonPlacementMode="Inline" />
+    <TextBox x:Name="NameBox" uip:ControlHelper.PlaceholderText="Your name" uip:ControlHelper.Header="Name" Text="{Binding UserName, Mode=TwoWay}" />
+    <Border x:Name="Card" Background="{DynamicResource SystemControlBackgroundBaseLowBrush}" Padding="12">
+      <TextBlock x:Name="CardText" Text="Card" Foreground="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+    </Border>
+  </uix:SimpleStackPanel>
+</Window>

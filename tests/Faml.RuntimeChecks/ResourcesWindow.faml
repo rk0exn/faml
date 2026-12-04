@@ -1,0 +1,34 @@
+<Window
+  @xmlns "http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  @xmlns:x "http://schemas.microsoft.com/winfx/2006/xaml"
+  @xmlns:sys "clr-namespace:System;assembly=mscorlib"
+  x:Class="Faml.RuntimeChecks.ResourcesWindow" Title="Resources test">
+  <!-- v1.3.0: lazy resources (created on first lookup), text content, a template with Grid.ColumnDefinitions. -->
+  <Window.Resources>
+    <SolidColorBrush x:Key="Accent" Color="#FF0078D4" />
+    <Style x:Key="Base" TargetType="Button">
+      <Setter Property="Background" Value="{StaticResource Accent}" />
+    </Style>
+    <Style TargetType="Button" BasedOn="{StaticResource Base}">
+      <Setter Property="Padding" Value="7" />
+    </Style>
+    <ResourceDictionary x:Key="Palette">
+      <SolidColorBrush x:Key="P1" Color="Red" />
+      <SolidColorBrush x:Key="P2" Color="Green" />
+    </ResourceDictionary>
+    <sys:Double x:Key="Size">14</sys:Double>
+    <ControlTemplate x:Key="Columns" TargetType="Button">
+      <Grid x:Name="Root">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="20" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <ContentPresenter Grid.Column="1" />
+      </Grid>
+    </ControlTemplate>
+  </Window.Resources>
+  <StackPanel>
+    <Button x:Name="Plain" Content="plain" />
+    <Button x:Name="Templated" Content="templated" Template="{StaticResource Columns}" />
+  </StackPanel>
+</Window>

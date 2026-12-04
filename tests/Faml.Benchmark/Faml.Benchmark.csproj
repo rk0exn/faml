@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>$(FamlToolTargetFramework)-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <FamlCompilerPath>$(MSBuildThisFileDirectory)..\..\src\Faml.Compiler\bin\$(Configuration)\$(FamlToolTargetFramework)\Faml.Compiler.dll</FamlCompilerPath>
+    <!-- XamlWindow.xaml is the ordinary WPF XAML the FAML window is compared with: no build-time upgrade. -->
+    <FamlUpgradeXaml>false</FamlUpgradeXaml>
+  </PropertyGroup>
+  <Import Project="../../buildTransitive/WPFExtension.FAMLFramework.props" />
+  <ItemGroup>
+    <ProjectReference Include="../../src/WPFExtension.FAMLFramework/WPFExtension.FAMLFramework.csproj" />
+  </ItemGroup>
+  <Import Project="../../buildTransitive/WPFExtension.FAMLFramework.targets" />
+</Project>

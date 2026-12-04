@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>$famltargetframework$</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>$safeprojectname$</RootNamespace>$famltoolsetting$
+    <!-- FAML packages published by the FAML Visual Studio extension. -->
+    <RestoreAdditionalProjectSources>$(LOCALAPPDATA)\Faml\packages</RestoreAdditionalProjectSources>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Compiles *.faml to C# at build time. -->
+    <PackageReference Include="WPFExtension.FAMLFramework" Version="$famlversion$" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- View models, system sampling and the startup benchmark shared by both task manager builds. -->
+  <Import Project="../TaskManager.Apps.props" />
+  <PropertyGroup>
+    <RootNamespace>TaskManager.Core</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="TaskManager.StartupBench" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- net10.0 and net11.0 (with the .NET 11 SDK): the package's tools/net10.0 and tools/net11.0. -->
+    <!-- net10.0/net11.0, and net48 (the .NET Framework build, for builds without a .NET 10/11 SDK): the package's
+         tools/net10.0, tools/net11.0 and tools/net48. -->
+    <TargetFrameworks>$(FamlAllToolTargetFrameworks);net48</TargetFrameworks>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>x2fmigrate</AssemblyName>
+    <Version>$(FamlPackageVersion)</Version>
+    <!-- Runs on the targeted .NET, or on a newer major version when that one is not installed. -->
+    <RollForward>Major</RollForward>
+    <!-- Packed ReadyToRun next to the compiler (see WPFExtension.FAMLFramework.csproj): every build of a WPF project
+         that references FAML starts it once when its XAML changed. -->
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The XAML upgrade (build mode) compiles in-process with the FAML compiler's sources. -->
+    <Compile Include="../Faml.Compiler/*.cs" Exclude="../Faml.Compiler/Program.cs" Link="Compiler/%(Filename)%(Extension)" />
+    <PackageReference Include="System.Reflection.MetadataLoadContext" Version="10.0.15" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <PackageReference Include="PolySharp" Version="1.15.0" PrivateAssets="all" />
+    <Compile Include="../Faml.Compiler/NetFramework/*.cs" Link="Compiler/NetFramework/%(Filename)%(Extension)" />
+    <Reference Include="System.Net.Http" />
+    <PackageReference Include="System.Text.Json" Version="10.0.15" />
+  </ItemGroup>
+</Project>

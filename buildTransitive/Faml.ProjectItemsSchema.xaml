@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Teaches the Visual Studio project system (CPS) that .faml files are Faml items, so they belong to the project and
+     open in the FAML editor; FamlPreview items are the generated XAML documents shown in the XAML designer. -->
+<ProjectSchemaDefinitions xmlns="http://schemas.microsoft.com/build/2009/properties">
+  <ContentType Name="Faml" DisplayName="FAML file" ItemType="Faml" />
+  <ItemType Name="Faml" DisplayName="FAML" />
+  <ItemType Name="FamlPreview" DisplayName="FAML preview" />
+  <FileExtension Name=".faml" ContentType="Faml" />
+</ProjectSchemaDefinitions>

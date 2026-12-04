@@ -1,0 +1,37 @@
+<Project>
+  <!--
+    Shared by the FAML and XAML task manager builds and the startup benchmark. Both applications use the same
+    TaskManager.Core (view models, services), the same code-behind (Shared\*.cs) and the same view markup: the XAML
+    views are generated mechanically from the FAML views by Sync-XamlTwin.ps1. Only the way the UI tree is built differs.
+  -->
+  <PropertyGroup>
+    <!-- .NET and .NET Framework 4.8.1: the startup benchmark compares FAML and XAML on both runtimes. -->
+    <TargetFrameworks>$(FamlToolTargetFramework)-windows;net481</TargetFrameworks>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>TaskManager</RootNamespace>
+    <TaskManagerRoot>$(MSBuildThisFileDirectory)</TaskManagerRoot>
+    <TaskManagerArtifacts>$(MSBuildThisFileDirectory)artifacts\</TaskManagerArtifacts>
+    <!-- The 64-bit sampler (SYSTEM_PROCESS_INFORMATION layout) needs a 64-bit process on .NET Framework as well. -->
+    <PlatformTarget Condition="'$(TargetFramework)' == 'net481'">x64</PlatformTarget>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Startup comparisons always use Release builds (Debug disables optimization of the generated FAML code). -->
+    <!-- "jit" is always the .NET build (also in the net481 app, where $(TargetFramework) would name the 4.8.1 build). -->
+    <AssemblyMetadata Include="TaskManager.DotNet" Value="$(FamlToolTargetFramework)" />
+    <AssemblyMetadata Include="TaskManager.FamlBuild" Value="$(TaskManagerRoot)TaskManager.Faml\bin\Release\$(FamlToolTargetFramework)-windows\TaskManager.Faml.exe" />
+    <AssemblyMetadata Include="TaskManager.XamlBuild" Value="$(TaskManagerRoot)TaskManager.Xaml\bin\Release\$(FamlToolTargetFramework)-windows\TaskManager.Xaml.exe" />
+    <AssemblyMetadata Include="TaskManager.FamlReadyToRun" Value="$(TaskManagerArtifacts)r2r\faml\TaskManager.Faml.exe" />
+    <AssemblyMetadata Include="TaskManager.XamlReadyToRun" Value="$(TaskManagerArtifacts)r2r\xaml\TaskManager.Xaml.exe" />
+    <AssemblyMetadata Include="TaskManager.FamlNet481" Value="$(TaskManagerRoot)TaskManager.Faml\bin\Release\net481\TaskManager.Faml.exe" />
+    <AssemblyMetadata Include="TaskManager.XamlNet481" Value="$(TaskManagerRoot)TaskManager.Xaml\bin\Release\net481\TaskManager.Xaml.exe" />
+  </ItemGroup>
+  <!-- .NET Framework: Span, Index/Range and JSON come from packages; TaskManager.Core\Compat supplies the rest. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net481'">
+    <PackageReference Include="System.Memory" Version="4.6.3" />
+    <PackageReference Include="Microsoft.Bcl.Memory" Version="10.0.15" />
+    <PackageReference Include="System.Text.Json" Version="10.0.15" />
+  </ItemGroup>
+</Project>

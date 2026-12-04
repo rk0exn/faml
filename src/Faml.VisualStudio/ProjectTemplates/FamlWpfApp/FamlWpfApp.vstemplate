@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<VSTemplate Version="3.0.0" Type="Project" xmlns="http://schemas.microsoft.com/developer/vstemplate/2005">
+  <TemplateData>
+    <Name>FAML WPF Application</Name>
+    <Description>A WPF application (.NET 10 or .NET 11, chosen when the project is created) whose UI is written in FAML and compiled to C# at build time. .faml files open in the XAML designer with IntelliSense.</Description>
+    <ProjectType>CSharp</ProjectType>
+    <LanguageTag>csharp</LanguageTag>
+    <PlatformTag>windows</PlatformTag>
+    <ProjectTypeTag>desktop</ProjectTypeTag>
+    <SortOrder>1000</SortOrder>
+    <TemplateID>Faml.WpfApp.CSharp</TemplateID>
+    <CreateNewFolder>true</CreateNewFolder>
+    <CreateInPlace>true</CreateInPlace>
+    <DefaultName>FamlWpfApp</DefaultName>
+    <ProvideDefaultName>true</ProvideDefaultName>
+    <LocationField>Enabled</LocationField>
+    <EnableLocationBrowseButton>true</EnableLocationBrowseButton>
+  </TemplateData>
+  <TemplateContent>
+    <Project TargetFileName="$safeprojectname$.csproj" File="FamlWpfApp.csproj" ReplaceParameters="true">
+      <ProjectItem ReplaceParameters="true" TargetFileName="App.faml">App.faml</ProjectItem>
+      <ProjectItem ReplaceParameters="true" TargetFileName="App.faml.cs">App.faml.cs</ProjectItem>
+      <ProjectItem ReplaceParameters="true" TargetFileName="MainWindow.faml" OpenInEditor="true">MainWindow.faml</ProjectItem>
+      <ProjectItem ReplaceParameters="true" TargetFileName="MainWindow.faml.cs">MainWindow.faml.cs</ProjectItem>
+    </Project>
+  </TemplateContent>
+  <WizardExtension>
+    <Assembly>Faml.VisualStudio, Version=1.5.0.0, Culture=neutral, PublicKeyToken=453115a67706780b</Assembly>
+    <FullClassName>Faml.VisualStudio.FamlTemplateWizard</FullClassName>
+  </WizardExtension>
+</VSTemplate>

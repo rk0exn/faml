@@ -1,0 +1,103 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Visual Studio 2026 extension for FAML: routes .faml to the Visual Studio XAML designer and XAML
+    language service (preview and IntelliSense), adds "Convert to XAML-compatible syntax", and ships
+    WPF project templates together with the FAML NuGet packages they reference.
+    Build with Visual Studio MSBuild:  msbuild src/Faml.VisualStudio/Faml.VisualStudio.csproj -restore -p:Configuration=Release
+    The VSIX version is FamlReleaseVersion (Directory.Build.props); it bundles the WPFExtension.FAMLFramework package of
+    that version. The template's target framework (net10.0-windows or net11.0-windows) is chosen in the template wizard.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>Faml.VisualStudio</RootNamespace>
+    <AssemblyName>Faml.VisualStudio</AssemblyName>
+    <Version>$(FamlReleaseVersion)</Version>
+    <VSSDKBuildToolsAutoSetup>true</VSSDKBuildToolsAutoSetup>
+    <GeneratePkgDefFile>true</GeneratePkgDefFile>
+    <UseCodebase>true</UseCodebase>
+    <IncludeAssemblyInVSIXContainer>true</IncludeAssemblyInVSIXContainer>
+    <IncludeDebugSymbolsInVSIXContainer>false</IncludeDebugSymbolsInVSIXContainer>
+    <IncludeDebugSymbolsInLocalVSIXDeployment>false</IncludeDebugSymbolsInLocalVSIXDeployment>
+    <CopyBuildOutputToOutputDirectory>true</CopyBuildOutputToOutputDirectory>
+    <CopyOutputSymbolsToOutputDirectory>true</CopyOutputSymbolsToOutputDirectory>
+    <DeployExtension>false</DeployExtension>
+    <!-- The template wizard is loaded by full assembly name, so the assembly is strong-named. -->
+    <SignAssembly>true</SignAssembly>
+    <AssemblyOriginatorKeyFile>Faml.VisualStudio.snk</AssemblyOriginatorKeyFile>
+    <VSSDKTargetPlatformRegRootSuffix>Exp</VSSDKTargetPlatformRegRootSuffix>
+    <FamlRepositoryRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..'))</FamlRepositoryRoot>
+    <FamlTemplateStaging>$(BaseIntermediateOutputPath)faml\templates\</FamlTemplateStaging>
+    <FamlPackageStaging>$(BaseIntermediateOutputPath)faml\nupkg\</FamlPackageStaging>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.VisualStudio.SDK" Version="18.12.1606" ExcludeAssets="runtime" />
+    <PackageReference Include="Microsoft.VisualStudio.TemplateWizardInterface" Version="17.10.40170" ExcludeAssets="runtime" />
+    <PackageReference Include="Microsoft.VSSDK.BuildTools" Version="18.12.1606" PrivateAssets="all" />
+    <!-- Reads the project's reference assemblies as metadata (IntelliSense and diagnostics); Visual Studio ships it. -->
+    <PackageReference Include="System.Reflection.MetadataLoadContext" Version="10.0.0" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Remove="ProjectTemplates\**" />
+    <Compile Remove="ProjectTemplates\**" />
+    <None Include="ProjectTemplates\**" />
+    <Reference Include="System.Design" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.ComponentModel.Composition" />
+    <Reference Include="PresentationFramework" />
+    <Reference Include="PresentationCore" />
+    <Reference Include="WindowsBase" />
+    <VSCTCompile Include="FamlPackage.vsct" ResourceName="Menus.ctmenu" />
+    <Content Include="Faml.pkgdef" IncludeInVSIX="true" />
+    <None Include="source.extension.vsixmanifest" SubType="Designer" />
+  </ItemGroup>
+
+  <!--
+    Project templates: each folder under ProjectTemplates is zipped into ProjectTemplates\<Name>.zip.
+    The FAML NuGet packages are packed from this repository and shipped under Packages\ in the VSIX;
+    FamlTemplateWizard copies them to %LOCALAPPDATA%\Faml\packages, which generated projects restore from (RestoreAdditionalProjectSources).
+  -->
+  <Target Name="FamlPackTemplates" BeforeTargets="GetVsixSourceItems;CreateVsixContainer" DependsOnTargets="CoreCompile;FamlPackNuGetPackages">
+    <GetAssemblyIdentity AssemblyFiles="@(IntermediateAssembly->'%(FullPath)')">
+      <Output TaskParameter="Assemblies" ItemName="_FamlWizardIdentity" />
+    </GetAssemblyIdentity>
+    <PropertyGroup>
+      <_FamlPublicKeyToken>%(_FamlWizardIdentity.PublicKeyToken)</_FamlPublicKeyToken>
+    </PropertyGroup>
+    <!-- The vstemplate files reference the wizard as Faml.VisualStudio, Version=1.5.0.0, PublicKeyToken=453115a67706780b. -->
+    <Error Condition="'$(_FamlPublicKeyToken.ToLowerInvariant())' != '453115a67706780b' or '%(_FamlWizardIdentity.Version)' != '$(FamlReleaseVersion).0'"
+           Text="The template wizard identity changed (token '$(_FamlPublicKeyToken)', version '%(_FamlWizardIdentity.Version)'); update the WizardExtension in ProjectTemplates\*\*.vstemplate." />
+    <ItemGroup>
+      <_FamlTemplateDir Include="$([System.IO.Directory]::GetDirectories('$(MSBuildThisFileDirectory)ProjectTemplates'))" />
+    </ItemGroup>
+    <RemoveDir Directories="$(FamlTemplateStaging)" />
+    <MakeDir Directories="$(FamlTemplateStaging)" />
+    <ZipDirectory SourceDirectory="%(_FamlTemplateDir.Identity)" DestinationFile="$(FamlTemplateStaging)%(_FamlTemplateDir.Filename).zip" Overwrite="true" />
+    <ItemGroup>
+      <Content Include="$(FamlTemplateStaging)*.zip" IncludeInVSIX="true" VSIXSubPath="ProjectTemplates" />
+      <Content Include="$(FamlPackageStaging)*.nupkg" IncludeInVSIX="true" VSIXSubPath="Packages" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="FamlPackNuGetPackages">
+    <RemoveDir Directories="$(FamlPackageStaging)" />
+    <Exec Command="dotnet pack &quot;$(FamlRepositoryRoot)\src\WPFExtension.FAMLFramework\WPFExtension.FAMLFramework.csproj&quot; -c Release -o &quot;$(FamlPackageStaging).&quot; -nologo -p:FamlReleaseVersion=$(FamlReleaseVersion)" />
+  </Target>
+
+  <!-- The bundled package's version for the template wizard ($famlversion$). -->
+  <Target Name="FamlGenerateBuildInfo" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <_FamlBuildInfoFile>$(IntermediateOutputPath)FamlBuildInfo.g.cs</_FamlBuildInfoFile>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_FamlBuildInfoFile)" Overwrite="true" WriteOnlyWhenDifferent="true" Lines="namespace Faml.VisualStudio { internal static class FamlBuildInfo { public const string PackageVersion = &quot;$(FamlPackageVersion)&quot;%3B } }" />
+    <ItemGroup>
+      <Compile Include="$(_FamlBuildInfoFile)" />
+      <FileWrites Include="$(_FamlBuildInfoFile)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- VSIX Identity Version (source.extension.vsixmanifest): FamlReleaseVersion. -->
+  <Target Name="FamlGetVsixVersion" Returns="$(FamlReleaseVersion)" />
+</Project>

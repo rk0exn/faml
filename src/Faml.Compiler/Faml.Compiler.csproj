@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- net10.0/net11.0, and net48: the .NET Framework build for builds without a .NET 10/11 SDK (Visual Studio MSBuild). -->
+    <TargetFrameworks>$(FamlAllToolTargetFrameworks);net48</TargetFrameworks>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>Faml.Compiler</AssemblyName>
+    <Version>$(FamlPackageVersion)</Version>
+    <!-- Runs on the targeted .NET, or on a newer major version when that one is not installed. -->
+    <RollForward>Major</RollForward>
+    <!--
+      The packaged and released compiler is published ReadyToRun (precompiled for win-x64, framework-dependent; the IL
+      stays, so other architectures JIT it as before): each build starts it once, and skipping the JIT saves about
+      150 ms per call. Builds in the source tree use the ordinary output.
+    -->
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <PublishReadyToRun>true</PublishReadyToRun>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <!-- Language-feature types (Index, Range, init, required) for C# on .NET Framework; build-time only. -->
+    <PackageReference Include="PolySharp" Version="1.15.0" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' != 'net48'">
+    <Compile Remove="NetFramework/**" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Reads the reference assemblies' metadata (types, members, attributes) without loading them for execution. -->
+    <PackageReference Include="System.Reflection.MetadataLoadContext" Version="10.0.15" />
+  </ItemGroup>
+</Project>

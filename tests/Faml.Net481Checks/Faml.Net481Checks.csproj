@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net481</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>NxConsole</RootNamespace>
+    <StartupObject>Faml.NxConsoleChecks.Program</StartupObject>
+    <EnableDefaultFamlItems>false</EnableDefaultFamlItems>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NxConsoleSourceDir Condition="'$(NxConsoleSourceDir)' == ''">S:\source\NxConsole</NxConsoleSourceDir>
+    <FamlCompilerPath>$(MSBuildThisFileDirectory)..\..\src\Faml.Compiler\bin\$(Configuration)\$(FamlToolTargetFramework)\Faml.Compiler.dll</FamlCompilerPath>
+  </PropertyGroup>
+  <Import Project="../../buildTransitive/WPFExtension.FAMLFramework.props" />
+  <ItemGroup>
+    <Compile Include="../Faml.NxConsoleChecks/Program.cs" Link="Program.cs" />
+    <Compile Include="$(NxConsoleSourceDir)\*.cs" Link="NxConsole\%(Filename)%(Extension)" />
+    <Compile Include="$(NxConsoleSourceDir)\Properties\Resources.Designer.cs" Link="NxConsole\Resources.Designer.cs" />
+    <EmbeddedResource Include="$(NxConsoleSourceDir)\Properties\Resources.resx" LogicalName="NxConsole.Properties.Resources.resources" />
+    <Faml Include="$(NxConsoleSourceDir)\App.xaml;$(NxConsoleSourceDir)\MainWindow.xaml;$(NxConsoleSourceDir)\VersionInfoDlg.xaml" />
+    <ProjectReference Include="../../src/WPFExtension.FAMLFramework/WPFExtension.FAMLFramework.csproj" />
+    <PackageReference Include="Microsoft.Bcl.HashCode" Version="6.0.0" />
+    <PackageReference Include="System.Buffers" Version="4.6.1" />
+    <PackageReference Include="System.Collections.Immutable" Version="11.0.0" />
+    <PackageReference Include="System.Memory" Version="4.6.3" />
+    <PackageReference Include="System.Numerics.Vectors" Version="4.6.1" />
+    <PackageReference Include="System.Runtime.CompilerServices.Unsafe" Version="6.1.2" />
+  </ItemGroup>
+  <Import Project="../../buildTransitive/WPFExtension.FAMLFramework.targets" />
+</Project>
+
+
+
+

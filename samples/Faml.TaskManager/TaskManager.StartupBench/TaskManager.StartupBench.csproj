@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Command-line startup comparison (the same runner as the task manager's "起動時間" tab). -->
+  <Import Project="../TaskManager.Apps.props" />
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>TaskManager.StartupBench</RootNamespace>
+    <!-- The runner is a .NET tool; it launches both the .NET and the .NET Framework builds. -->
+    <TargetFrameworks>$(FamlToolTargetFramework)-windows</TargetFrameworks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../TaskManager.Core/TaskManager.Core.csproj" />
+  </ItemGroup>
+</Project>

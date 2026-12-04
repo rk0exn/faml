@@ -1,0 +1,34 @@
+# Build output
+bin/
+obj/
+*.binlog
+*.log
+TestResults/
+
+# Release build (script, notes template and artifacts): local only; artifacts are attached to GitHub Releases.
+/deploy/
+
+# Packages and archives
+*.nupkg
+*.snupkg
+*.vsix
+*.qlplugin
+*.7z
+*.zip
+
+# IDE and user files
+.vs/
+*.user
+*.suo
+*.rsuser
+.idea/
+.vscode/
+
+# Local working notes (agent instructions, interim reports)
+AGENTS.md
+/docs/INTERIM-REPORT-*.md
+
+# Local investigation copies and outputs (not used by any test; they contain machine-specific paths)
+tests/x2fmigrate/legacy-probe/
+tests/x2fmigrate/legacy-nx-probe/
+tests/x2fmigrate/fixtures/Wpf.migrated/

@@ -1,0 +1,70 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- net10.0-windows and net11.0-windows (with the .NET 11 SDK) plus .NET Framework 4.8.1/4.8. -->
+    <TargetFrameworks>$(FamlAllWindowsTargetFrameworks);net481;net48</TargetFrameworks>
+    <LangVersion>latest</LangVersion>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AssemblyName>WPFExtension.FAMLFramework</AssemblyName>
+    <RootNamespace>WPFExtension.FAMLFramework</RootNamespace>
+    <PackageId>WPFExtension.FAMLFramework</PackageId>
+    <Version>$(FamlPackageVersion)</Version>
+    <Description>Build-time FAML compiler and WPF integration. Ordinary WPF XAML is upgraded to FAML at build time.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);_FamlCompilerPackageFiles;_FamlNetFrameworkToolsPackageFiles</TargetsForTfmSpecificContentInPackage>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Faml.Generator\Faml.Generator.csproj" ReferenceOutputAssembly="false" Private="false" PrivateAssets="all" SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="TargetFramework;TargetFrameworks;Platform;RuntimeIdentifier;SelfContained;PublishReadyToRun" />
+    <ProjectReference Include="..\Faml.Compiler\Faml.Compiler.csproj" ReferenceOutputAssembly="false" Private="false" PrivateAssets="all" SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="TargetFramework;TargetFrameworks;RuntimeIdentifier;SelfContained;PublishReadyToRun" />
+    <None Include="..\..\README.md" Pack="true" PackagePath="/" />
+    <None Include="..\..\buildTransitive\WPFExtension.FAMLFramework.props" Pack="true" PackagePath="buildTransitive/" />
+    <None Include="..\..\buildTransitive\WPFExtension.FAMLFramework.targets" Pack="true" PackagePath="buildTransitive/" />
+    <None Include="..\..\buildTransitive\Faml.ProjectItemsSchema.xaml;..\..\buildTransitive\Faml.xaml" Pack="true" PackagePath="buildTransitive/" />
+  </ItemGroup>
+
+  <Target Name="_FamlCheckPackSdk" BeforeTargets="GenerateNuspec;_GetPackageFiles">
+    <Error Condition="'$(_FamlSdkIs11)' != 'true'" Text="Packing WPFExtension.FAMLFramework needs the .NET 11 SDK (the package contains the net10.0 and net11.0 tools)." />
+  </Target>
+
+  <!--
+    The tools of each .NET target (tools/net10.0, tools/net11.0) are packed with that target's library: the compiler and
+    x2fmigrate (the XAML upgrade, which compiles in-process with the same compiler) as one ReadyToRun publish, and the
+    source generator.
+  -->
+  <Target Name="_FamlCompilerPackageFiles" Condition="$(TargetFramework.EndsWith('-windows'))">
+    <PropertyGroup>
+      <_FamlToolTfm>$(TargetFramework.Replace('-windows', ''))</_FamlToolTfm>
+      <_FamlCompilerPublishDir>$(MSBuildThisFileDirectory)obj\faml-compiler\$(Configuration)\$(_FamlToolTfm)\</_FamlCompilerPublishDir>
+    </PropertyGroup>
+    <RemoveDir Directories="$(_FamlCompilerPublishDir)" />
+    <MSBuild Projects="$(MSBuildThisFileDirectory)..\Faml.Compiler\Faml.Compiler.csproj;$(MSBuildThisFileDirectory)..\x2fmigrate\x2fmigrate.csproj" Targets="Publish" BuildInParallel="false"
+             Properties="Configuration=$(Configuration);TargetFramework=$(_FamlToolTfm);RuntimeIdentifier=win-x64;SelfContained=false;PublishReadyToRun=true;PublishDir=$(_FamlCompilerPublishDir)" />
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="$(MSBuildThisFileDirectory)..\Faml.Generator\bin\$(Configuration)\$(_FamlToolTfm)\Faml.Generator.dll">
+        <PackagePath>tools/$(_FamlToolTfm)/</PackagePath>
+      </TfmSpecificPackageFile>
+      <TfmSpecificPackageFile Include="$(_FamlCompilerPublishDir)Faml.Compiler.dll;$(_FamlCompilerPublishDir)Faml.Compiler.deps.json;$(_FamlCompilerPublishDir)Faml.Compiler.runtimeconfig.json;$(_FamlCompilerPublishDir)x2fmigrate.dll;$(_FamlCompilerPublishDir)x2fmigrate.deps.json;$(_FamlCompilerPublishDir)x2fmigrate.runtimeconfig.json;$(_FamlCompilerPublishDir)System.Reflection.MetadataLoadContext.dll">
+        <PackagePath>tools/$(_FamlToolTfm)/</PackagePath>
+      </TfmSpecificPackageFile>
+    </ItemGroup>
+  </Target>
+
+  <!--
+    tools/net48, packed with the net48 library: the .NET Framework 4.8 build of the compiler and x2fmigrate
+    (FamlToolDotNetVersion=Framework; Auto selects it when no .NET 10/11 SDK builds the project), with their
+    dependencies and binding redirects (*.exe.config). They run without any .NET SDK.
+  -->
+  <Target Name="_FamlNetFrameworkToolsPackageFiles" Condition="'$(TargetFramework)' == 'net48'">
+    <PropertyGroup>
+      <_FamlNetFrameworkPublishDir>$(MSBuildThisFileDirectory)obj\faml-compiler\$(Configuration)\net48\</_FamlNetFrameworkPublishDir>
+    </PropertyGroup>
+    <RemoveDir Directories="$(_FamlNetFrameworkPublishDir)" />
+    <MSBuild Projects="$(MSBuildThisFileDirectory)..\Faml.Compiler\Faml.Compiler.csproj;$(MSBuildThisFileDirectory)..\x2fmigrate\x2fmigrate.csproj" Targets="Publish" BuildInParallel="false"
+             Properties="Configuration=$(Configuration);TargetFramework=net48;PublishDir=$(_FamlNetFrameworkPublishDir)" />
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="$(_FamlNetFrameworkPublishDir)*.exe;$(_FamlNetFrameworkPublishDir)*.dll;$(_FamlNetFrameworkPublishDir)*.exe.config">
+        <PackagePath>tools/net48/</PackagePath>
+      </TfmSpecificPackageFile>
+    </ItemGroup>
+  </Target></Project>

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Drives QuickLook.Plugin.FAMLViewer through QuickLook's IViewer API (as QuickLook 4.5 does) without QuickLook itself:
+       file handling, previews of the repository's FAML files, and the sandbox against a hostile document.
+       "show <file.faml> <out.png> [dark|light] [tab]" renders the viewer to an image. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <QuickLookDir Condition="'$(QuickLookDir)' == '' and Exists('$(LOCALAPPDATA)\Programs\QuickLook\QuickLook.Common.dll')">$(LOCALAPPDATA)\Programs\QuickLook\</QuickLookDir>
+    <QuickLookDir Condition="'$(QuickLookDir)' == '' and Exists('$(ProgramFiles)\QuickLook\QuickLook.Common.dll')">$(ProgramFiles)\QuickLook\</QuickLookDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="QuickLook.Common"><HintPath>$(QuickLookDir)QuickLook.Common.dll</HintPath></Reference>
+    <ProjectReference Include="../../src/QuickLook.Plugin.FAMLViewer/QuickLook.Plugin.FAMLViewer.csproj" />
+  </ItemGroup>
+</Project>

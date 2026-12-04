@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>$(FamlToolTargetFramework)-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>NxConsole</RootNamespace>
+    <AssemblyName>NxConsoleXamlChecks</AssemblyName>
+    <StartupObject>Faml.NxConsoleChecks.Program</StartupObject>
+    <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
+    <NxConsoleSourceDir Condition="'$(NxConsoleSourceDir)' == ''">S:\source\NxConsole</NxConsoleSourceDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Faml.NxConsoleChecks/Program.cs" Link="Program.cs" />
+    <Compile Include="$(NxConsoleSourceDir)\*.cs" Exclude="$(NxConsoleSourceDir)\IsExternalInit.cs;$(NxConsoleSourceDir)\Index.cs;$(NxConsoleSourceDir)\Range.cs" Link="NxConsole\%(Filename)%(Extension)" />
+    <Compile Include="$(NxConsoleSourceDir)\Properties\Resources.Designer.cs" Link="NxConsole\Resources.Designer.cs" />
+    <EmbeddedResource Include="$(NxConsoleSourceDir)\Properties\Resources.resx" LogicalName="NxConsole.Properties.Resources.resources" />
+    <ApplicationDefinition Include="$(NxConsoleSourceDir)\App.xaml" Link="App.xaml" />
+    <Page Include="$(NxConsoleSourceDir)\MainWindow.xaml" Link="MainWindow.xaml" />
+    <Page Include="$(NxConsoleSourceDir)\VersionInfoDlg.xaml" Link="VersionInfoDlg.xaml" />
+  </ItemGroup>
+  <Target Name="CheckNxConsoleSources" BeforeTargets="PrepareForBuild">
+    <Error Condition="!Exists('$(NxConsoleSourceDir)\VirtualizedTextBox.cs')" Text="Set NxConsoleSourceDir to the original NxConsole source directory." />
+  </Target>
+</Project>
+

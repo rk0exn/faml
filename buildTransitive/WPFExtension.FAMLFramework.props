@@ -1,0 +1,44 @@
+<Project>
+  <!--
+    FamlToolDotNetVersion: the runtime of the FAML tools (compiler, source generator, x2fmigrate). The package contains
+    three builds: 10 and 11 (.NET 10 / .NET 11; they need that .NET SDK or later) and Framework (.NET Framework 4.8: no
+    .NET SDK needed, e.g. old-style projects built by Visual Studio MSBuild; no source generator). Set it in the project
+    file, Directory.Build.props or -p:, or use Auto (or nothing): 11 under a .NET 11 SDK, 10 under a .NET 10 SDK,
+    otherwise Framework. A value set in the project file itself (after this file) is applied by
+    WPFExtension.FAMLFramework.targets.
+    FamlUpgradeXaml (default true): the project's WPF XAML (Page and ApplicationDefinition items) is upgraded to FAML at
+    build time; see WPFExtension.FAMLFramework.targets.
+  -->
+  <PropertyGroup>
+    <_FamlToolDotNetVersionDefault Condition="'$(NETCoreSdkVersion)' != '' and $([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '11.0.100'))">11</_FamlToolDotNetVersionDefault>
+    <_FamlToolDotNetVersionDefault Condition="'$(_FamlToolDotNetVersionDefault)' == '' and '$(NETCoreSdkVersion)' != '' and $([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '10.0.100'))">10</_FamlToolDotNetVersionDefault>
+    <_FamlToolDotNetVersionDefault Condition="'$(_FamlToolDotNetVersionDefault)' == ''">Framework</_FamlToolDotNetVersionDefault>
+    <!-- _FamlTool: the resolved value (FamlToolDotNetVersion itself may be a global property, which cannot be changed). -->
+    <_FamlTool>$(FamlToolDotNetVersion)</_FamlTool>
+    <_FamlTool Condition="'$(_FamlTool)' == '' or '$(_FamlTool)' == 'Auto'">$(_FamlToolDotNetVersionDefault)</_FamlTool>
+    <_FamlPropsTool>$(_FamlTool)</_FamlPropsTool>
+    <_FamlToolTfm>net$(_FamlTool).0</_FamlToolTfm>
+    <_FamlToolTfm Condition="'$(_FamlTool)' == 'Framework'">net48</_FamlToolTfm>
+    <!-- The .NET Framework tools are executables; the .NET tools run on the dotnet host. -->
+    <_FamlToolExt>.dll</_FamlToolExt>
+    <_FamlToolExt Condition="'$(_FamlTool)' == 'Framework'">.exe</_FamlToolExt>
+    <EnableDefaultFamlItems Condition="'$(EnableDefaultFamlItems)' == ''">true</EnableDefaultFamlItems>
+    <!-- In this repository (not in a package) the tools are the projects' build outputs. -->
+    <_FamlSourceTree Condition="Exists('$(MSBuildThisFileDirectory)..\src\Faml.Generator\Faml.Generator.csproj')">true</_FamlSourceTree>
+    <_FamlGeneratorProject Condition="'$(_FamlSourceTree)' == 'true'">$(MSBuildThisFileDirectory)..\src\Faml.Generator\Faml.Generator.csproj</_FamlGeneratorProject>
+    <_FamlMigratorProject Condition="'$(_FamlSourceTree)' == 'true'">$(MSBuildThisFileDirectory)..\src\x2fmigrate\x2fmigrate.csproj</_FamlMigratorProject>
+    <!-- Defaults are recorded, so the targets can tell them from paths set by the project (and update them). -->
+    <_FamlDefaultCompilerPath Condition="'$(FamlCompilerPath)' == ''">$(MSBuildThisFileDirectory)..\tools\$(_FamlToolTfm)\Faml.Compiler$(_FamlToolExt)</_FamlDefaultCompilerPath>
+    <FamlCompilerPath Condition="'$(FamlCompilerPath)' == ''">$(_FamlDefaultCompilerPath)</FamlCompilerPath>
+    <FamlDotNetHost Condition="'$(FamlDotNetHost)' == ''">dotnet</FamlDotNetHost>
+    <_FamlDefaultGeneratorPath Condition="'$(FamlGeneratorPath)' == '' and '$(_FamlSourceTree)' == 'true'">$(MSBuildThisFileDirectory)..\src\Faml.Generator\bin\$(Configuration)\$(_FamlToolTfm)\Faml.Generator.dll</_FamlDefaultGeneratorPath>
+    <_FamlDefaultGeneratorPath Condition="'$(FamlGeneratorPath)' == '' and '$(_FamlSourceTree)' != 'true'">$(MSBuildThisFileDirectory)..\tools\$(_FamlToolTfm)\Faml.Generator.dll</_FamlDefaultGeneratorPath>
+    <FamlGeneratorPath Condition="'$(FamlGeneratorPath)' == ''">$(_FamlDefaultGeneratorPath)</FamlGeneratorPath>
+    <_FamlDefaultMigratorPath Condition="'$(FamlMigratorPath)' == '' and '$(_FamlSourceTree)' == 'true'">$(MSBuildThisFileDirectory)..\src\x2fmigrate\bin\$(Configuration)\$(_FamlToolTfm)\x2fmigrate$(_FamlToolExt)</_FamlDefaultMigratorPath>
+    <_FamlDefaultMigratorPath Condition="'$(FamlMigratorPath)' == '' and '$(_FamlSourceTree)' != 'true'">$(MSBuildThisFileDirectory)..\tools\$(_FamlToolTfm)\x2fmigrate$(_FamlToolExt)</_FamlDefaultMigratorPath>
+    <FamlMigratorPath Condition="'$(FamlMigratorPath)' == ''">$(_FamlDefaultMigratorPath)</FamlMigratorPath>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(EnableDefaultItems)' != 'false' and '$(EnableDefaultFamlItems)' == 'true'">
+    <Faml Include="**\*.faml" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" />
+  </ItemGroup>
+</Project>

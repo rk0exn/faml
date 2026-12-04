@@ -1,0 +1,23 @@
+<Project>
+  <!--
+    FAML release. One edition since v1.5.0: the WPF package contains the tools (compiler, source generator, x2fmigrate)
+    for .NET 10 and .NET 11, and a build uses those of FamlToolDotNetVersion (10, 11 or Auto: the SDK's .NET).
+  -->
+  <PropertyGroup>
+    <FamlReleaseVersion Condition="'$(FamlReleaseVersion)' == ''">1.5.0</FamlReleaseVersion>
+    <FamlPackageVersion>$(FamlReleaseVersion)</FamlPackageVersion>
+    <_FamlSdkIs11 Condition="'$(NETCoreSdkVersion)' != '' and $([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '11.0.100'))">true</_FamlSdkIs11>
+    <!-- Target framework of the test and sample applications in this repository: the newest .NET the SDK builds. -->
+    <FamlToolTargetFramework>net10.0</FamlToolTargetFramework>
+    <FamlToolTargetFramework Condition="'$(_FamlSdkIs11)' == 'true'">net11.0</FamlToolTargetFramework>
+    <!--
+      The compiler, the source generator, x2fmigrate and the WPF library build for every .NET the SDK supports (the
+      package contains both; packing needs the .NET 11 SDK). NuGet restore ignores per-reference properties, so the
+      restored target frameworks never depend on the tool selection.
+    -->
+    <FamlAllToolTargetFrameworks>net10.0</FamlAllToolTargetFrameworks>
+    <FamlAllToolTargetFrameworks Condition="'$(_FamlSdkIs11)' == 'true'">net10.0;net11.0</FamlAllToolTargetFrameworks>
+    <FamlAllWindowsTargetFrameworks>net10.0-windows</FamlAllWindowsTargetFrameworks>
+    <FamlAllWindowsTargetFrameworks Condition="'$(_FamlSdkIs11)' == 'true'">net10.0-windows;net11.0-windows</FamlAllWindowsTargetFrameworks>
+  </PropertyGroup>
+</Project>

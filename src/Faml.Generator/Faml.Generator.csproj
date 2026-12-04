@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(FamlAllToolTargetFrameworks)</TargetFrameworks>
+    <AssemblyName>Faml.Generator</AssemblyName>
+    <Version>$(FamlPackageVersion)</Version>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsRoslynComponent>true</IsRoslynComponent>
+    <!-- Targets the variant's .NET (10 or 11); build integration restricts this analyzer to a .NET SDK of that version or later. -->
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+    <NoWarn>$(NoWarn);RS1041;RS2008</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.Common" Version="4.14.0" PrivateAssets="all" />
+    <Compile Include="../Faml.Compiler/*.cs" Exclude="../Faml.Compiler/Program.cs;../Faml.Compiler/ReflectionTypeSystem.cs" Link="Compiler/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>
+
+

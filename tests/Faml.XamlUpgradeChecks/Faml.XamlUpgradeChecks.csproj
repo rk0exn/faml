@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    An ordinary WPF application (XAML and code-behind, nothing FAML-specific, default C# version) that references FAML:
+    the build upgrades its XAML to FAML (FamlUpgradeXaml). Program checks at run time which classes were built by FAML,
+    which files stayed XAML (BAML resources) and that the application behaves as the XAML one would.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>$(FamlToolTargetFramework)-windows;net481;net48</TargetFrameworks>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>XamlUpgrade</RootNamespace>
+    <AssemblyName>XamlUpgradeChecks</AssemblyName>
+  </PropertyGroup>
+  <Import Project="../../buildTransitive/WPFExtension.FAMLFramework.props" />
+  <ItemGroup>
+    <ProjectReference Include="../../src/WPFExtension.FAMLFramework/WPFExtension.FAMLFramework.csproj" />
+  </ItemGroup>
+  <Import Project="../../buildTransitive/WPFExtension.FAMLFramework.targets" />
+</Project>

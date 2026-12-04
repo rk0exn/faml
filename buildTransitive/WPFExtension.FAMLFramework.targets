@@ -1,0 +1,201 @@
+<Project>
+  <!--
+    FamlToolDotNetVersion set in the project file itself (after the props): the tools of that .NET replace the
+    defaults (paths the project sets itself are kept). Auto restores the default (the SDK's .NET, else Framework).
+  -->
+  <PropertyGroup>
+    <!-- Auto, decided again here: NETCoreSdkVersion is not always defined yet when the package props are imported
+         (it depends on the SDK's import order); the props' default paths are updated below when the choice differs. -->
+    <_FamlToolDotNetVersionDefault>Framework</_FamlToolDotNetVersionDefault>
+    <_FamlToolDotNetVersionDefault Condition="'$(NETCoreSdkVersion)' != '' and $([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '10.0.100'))">10</_FamlToolDotNetVersionDefault>
+    <_FamlToolDotNetVersionDefault Condition="'$(NETCoreSdkVersion)' != '' and $([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '11.0.100'))">11</_FamlToolDotNetVersionDefault>
+    <_FamlTool>$(FamlToolDotNetVersion)</_FamlTool>
+    <_FamlTool Condition="'$(_FamlTool)' == '' or '$(_FamlTool)' == 'Auto'">$(_FamlToolDotNetVersionDefault)</_FamlTool>
+    <_FamlToolDotNetVersionValid Condition="'$(_FamlTool)' == '10' or '$(_FamlTool)' == '11' or '$(_FamlTool)' == 'Framework'">true</_FamlToolDotNetVersionValid>
+    <_FamlToolChanged Condition="'$(_FamlTool)' != '$(_FamlPropsTool)' and '$(_FamlToolDotNetVersionValid)' == 'true'">true</_FamlToolChanged>
+    <_FamlToolTfm Condition="'$(_FamlToolChanged)' == 'true'">net$(_FamlTool).0</_FamlToolTfm>
+    <_FamlToolTfm Condition="'$(_FamlToolChanged)' == 'true' and '$(_FamlTool)' == 'Framework'">net48</_FamlToolTfm>
+    <_FamlToolExt Condition="'$(_FamlToolChanged)' == 'true'">.dll</_FamlToolExt>
+    <_FamlToolExt Condition="'$(_FamlToolChanged)' == 'true' and '$(_FamlTool)' == 'Framework'">.exe</_FamlToolExt>
+    <!-- The SDK the tools need (none for Framework). -->
+    <_FamlToolSdkVersion>0.0.0</_FamlToolSdkVersion>
+    <_FamlToolSdkVersion Condition="'$(_FamlTool)' == '10' or '$(_FamlTool)' == '11'">$(_FamlTool).0.100</_FamlToolSdkVersion>
+    <_FamlToolDir Condition="'$(_FamlSourceTree)' != 'true'">$(MSBuildThisFileDirectory)..\tools\$(_FamlToolTfm)\</_FamlToolDir>
+    <FamlCompilerPath Condition="'$(_FamlToolChanged)' == 'true' and '$(_FamlDefaultCompilerPath)' != '' and '$(FamlCompilerPath)' == '$(_FamlDefaultCompilerPath)'">$(MSBuildThisFileDirectory)..\tools\$(_FamlToolTfm)\Faml.Compiler$(_FamlToolExt)</FamlCompilerPath>
+    <FamlGeneratorPath Condition="'$(_FamlToolChanged)' == 'true' and '$(_FamlDefaultGeneratorPath)' != '' and '$(FamlGeneratorPath)' == '$(_FamlDefaultGeneratorPath)' and '$(_FamlSourceTree)' == 'true'">$(MSBuildThisFileDirectory)..\src\Faml.Generator\bin\$(Configuration)\$(_FamlToolTfm)\Faml.Generator.dll</FamlGeneratorPath>
+    <FamlGeneratorPath Condition="'$(_FamlToolChanged)' == 'true' and '$(_FamlDefaultGeneratorPath)' != '' and '$(FamlGeneratorPath)' == '$(_FamlDefaultGeneratorPath)' and '$(_FamlSourceTree)' != 'true'">$(_FamlToolDir)Faml.Generator.dll</FamlGeneratorPath>
+    <FamlMigratorPath Condition="'$(_FamlToolChanged)' == 'true' and '$(_FamlDefaultMigratorPath)' != '' and '$(FamlMigratorPath)' == '$(_FamlDefaultMigratorPath)' and '$(_FamlSourceTree)' == 'true'">$(MSBuildThisFileDirectory)..\src\x2fmigrate\bin\$(Configuration)\$(_FamlToolTfm)\x2fmigrate$(_FamlToolExt)</FamlMigratorPath>
+    <FamlMigratorPath Condition="'$(_FamlToolChanged)' == 'true' and '$(_FamlDefaultMigratorPath)' != '' and '$(FamlMigratorPath)' == '$(_FamlDefaultMigratorPath)' and '$(_FamlSourceTree)' != 'true'">$(_FamlToolDir)x2fmigrate$(_FamlToolExt)</FamlMigratorPath>
+  </PropertyGroup>
+  <PropertyGroup>
+    <!-- How the tools are started: an .exe (the .NET Framework build) directly, a .dll on the dotnet host. -->
+    <_FamlCompilerCommand Condition="$(FamlCompilerPath.ToLowerInvariant().EndsWith('.exe'))">&quot;$(FamlCompilerPath)&quot;</_FamlCompilerCommand>
+    <_FamlCompilerCommand Condition="'$(_FamlCompilerCommand)' == ''">&quot;$(FamlDotNetHost)&quot; &quot;$(FamlCompilerPath)&quot;</_FamlCompilerCommand>
+    <_FamlMigratorCommand Condition="$(FamlMigratorPath.ToLowerInvariant().EndsWith('.exe'))">&quot;$(FamlMigratorPath)&quot;</_FamlMigratorCommand>
+    <_FamlMigratorCommand Condition="'$(_FamlMigratorCommand)' == ''">&quot;$(FamlDotNetHost)&quot; &quot;$(FamlMigratorPath)&quot;</_FamlMigratorCommand>
+  </PropertyGroup>
+  <PropertyGroup>
+    <FamlBackend Condition="'$(FamlBackend)' == ''">wpf</FamlBackend>
+    <FamlGeneratedExtension Condition="'$(FamlBackend)' == 'wpf-fsharp'">.g.fs</FamlGeneratedExtension>
+    <FamlGeneratedExtension Condition="'$(FamlGeneratedExtension)' == ''">.g.cs</FamlGeneratedExtension>
+    <!-- The analyzer targets net$(_FamlTool).0: it needs that .NET SDK or later. Never load it into full-framework MSBuild or VS design hosts. -->
+    <_FamlGeneratorHostSupported Condition="'$(_FamlToolSdkVersion)' != '0.0.0' and '$(MSBuildRuntimeType)' == 'Core' and '$(BuildingInsideVisualStudio)' != 'true' and '$(DesignTimeBuild)' != 'true' and '$(MSBuildProjectExtension)' == '.csproj' and '$(NETCoreSdkVersion)' != '' and $([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '$(_FamlToolSdkVersion)'))">true</_FamlGeneratorHostSupported>
+    <FamlUseSourceGenerator Condition="'$(FamlUseSourceGenerator)' == '' and '$(_FamlGeneratorHostSupported)' == 'true' and '$(FamlBackend)' == 'wpf' and (Exists('$(FamlGeneratorPath)') or '$(_FamlGeneratorProject)' != '')">true</FamlUseSourceGenerator>
+    <FamlUseSourceGenerator Condition="'$(FamlUseSourceGenerator)' == ''">false</FamlUseSourceGenerator>
+  </PropertyGroup>
+  <!-- Nest X.faml.cs under X.faml in Solution Explorer, like X.xaml.cs under X.xaml. -->
+  <ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
+    <Compile Update="**\*.faml.cs" DependentUpon="%(Filename)" SubType="Code" />
+  </ItemGroup>
+  <!--
+    Visual Studio: Faml items belong to the project (CPS schema and rule) and open in the FAML editor.
+    FamlPreview items are the XAML documents the FAML Visual Studio extension generates from .faml files for the
+    XAML designer (obj\faml\preview). They give the designer project context and are never compiled.
+  -->
+  <ItemDefinitionGroup>
+    <!-- Also applies to the FamlPreview item the extension adds to classic (non-SDK) project files. -->
+    <FamlPreview>
+      <SubType>Designer</SubType>
+      <Visible>false</Visible>
+    </FamlPreview>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <None Remove="@(Faml)" />
+    <FamlPreview Include="$(BaseIntermediateOutputPath)faml\preview\**\*.xaml" SubType="Designer" Visible="false" />
+    <AvailableItemName Include="Faml" />
+    <PropertyPageSchema Include="$(MSBuildThisFileDirectory)Faml.ProjectItemsSchema.xaml" />
+    <PropertyPageSchema Include="$(MSBuildThisFileDirectory)Faml.xaml">
+      <Context>File;BrowseObject</Context>
+    </PropertyPageSchema>
+  </ItemGroup>
+  <ItemGroup Condition="'@(Faml)' != '' and '$(FamlUseSourceGenerator)' == 'true'">
+    <AdditionalFiles Include="@(Faml)" FamlInput="true" />
+    <CompilerVisibleProperty Include="FamlBackend" />
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="FamlInput" />
+    <Analyzer Include="$(FamlGeneratorPath)" />
+    <!-- Source tree only. Private="false": a build-order/analyzer reference, never asked for publish items. The
+         application's RID must not reach the generator build (it would change the generator's output path). -->
+    <ProjectReference Include="$(_FamlGeneratorProject)" Condition="'$(_FamlGeneratorProject)' != ''" ReferenceOutputAssembly="false" Private="false" PrivateAssets="all" SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="TargetFramework;TargetFrameworks;Platform;RuntimeIdentifier;SelfContained;PublishReadyToRun" />
+  </ItemGroup>
+  <Target Name="_FamlValidate" BeforeTargets="_FamlGenerate;CoreCompile" Condition="'@(Faml)' != ''">
+    <Error Condition="'$(_FamlToolDotNetVersionValid)' != 'true'" Text="FamlToolDotNetVersion must be 10, 11, Framework or Auto (got '$(FamlToolDotNetVersion)')." />
+    <Error Condition="'$(NETCoreSdkVersion)' != '' and !$([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '$(_FamlToolSdkVersion)'))" Text="FamlToolDotNetVersion=$(_FamlTool) needs the .NET $(_FamlTool) SDK or later (this build uses $(NETCoreSdkVersion)). Install it, or set FamlToolDotNetVersion to Auto or Framework." />
+    <Error Condition="'$(FamlUseSourceGenerator)' != 'true' and !Exists('$(FamlCompilerPath)')" Text="FAML compiler not found at '$(FamlCompilerPath)'. Restore the WPFExtension.FAMLFramework package or set FamlCompilerPath." />
+    <Error Condition="'$(FamlUseSourceGenerator)' == 'true' and '$(_FamlGeneratorHostSupported)' != 'true'" Text="FAML source generation requires a C# project built by .NET $(_FamlTool) SDK (or later) Core MSBuild outside Visual Studio. Set FamlUseSourceGenerator=false to use generated files." />
+    <Error Condition="'$(FamlUseSourceGenerator)' == 'true' and !Exists('$(FamlGeneratorPath)')" Text="FAML source generator not found at '$(FamlGeneratorPath)'." />
+    <Error Condition="'$(FamlBackend)' != 'wpf' and '$(FamlBackend)' != 'wpf-fsharp'" Text="Unsupported FamlBackend '$(FamlBackend)'. FAML targets WPF only (wpf or wpf-fsharp)." />
+    <Error Condition="('$(FamlBackend)' == 'wpf' or '$(FamlBackend)' == 'wpf-fsharp') and '$(UseWPF)' != 'true'" Text="The WPF FAML backend requires UseWPF to be true." />
+    <Error Condition="'$(MSBuildProjectExtension)' == '.fsproj' and '$(FamlBackend)' != 'wpf-fsharp'" Text="F# projects must explicitly select the supported FamlBackend=wpf-fsharp subset." />
+    <Error Condition="'$(MSBuildProjectExtension)' != '.fsproj' and '$(FamlBackend)' == 'wpf-fsharp'" Text="The wpf-fsharp FAML backend requires an F# project." />
+  </Target>
+  <!--
+    The compiler resolves types, members and literals from the project's reference assemblies (read as metadata), so
+    it runs after reference resolution and receives the list in a file (the paths exceed command-line limits). Used by the
+    generated-file build of .faml files and by the XAML upgrade.
+  -->
+  <Target Name="_FamlWriteReferences" DependsOnTargets="ResolveReferences">
+    <MakeDir Directories="$(IntermediateOutputPath)faml" />
+    <WriteLinesToFile File="$(IntermediateOutputPath)faml\references.txt" Lines="@(ReferencePath->'%(FullPath)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup><FileWrites Include="$(IntermediateOutputPath)faml\references.txt" /></ItemGroup>
+  </Target>
+  <!--
+    One compiler process for all out-of-date .faml files of the project (the inputs map 1:1 to the outputs, so MSBuild
+    passes only the changed ones): the host start, the JIT and the reference metadata are paid once per build, not once
+    per file.
+  -->
+  <Target Name="_FamlGenerate" DependsOnTargets="_FamlWriteReferences" Inputs="@(Faml);$(FamlCompilerPath);$(IntermediateOutputPath)faml\references.txt;@(ReferencePath)" Outputs="@(Faml->'$(IntermediateOutputPath)faml\$(FamlBackend)\%(RecursiveDir)%(Filename)$(FamlGeneratedExtension)')" Condition="'@(Faml)' != '' and '$(FamlUseSourceGenerator)' != 'true'">
+    <ItemGroup>
+      <_FamlBatch Include="@(Faml->'%(FullPath)')" GeneratedFile="$(IntermediateOutputPath)faml\$(FamlBackend)\%(RecursiveDir)%(Filename)$(FamlGeneratedExtension)" Folder="%(Faml.RecursiveDir)" />
+    </ItemGroup>
+    <!-- input|output|folder: the folder gives the markup its base URI (pack://application:,,,/Assembly;component/folder/). -->
+    <WriteLinesToFile File="$(IntermediateOutputPath)faml\batch.txt" Lines="@(_FamlBatch->'%(Identity)|%(GeneratedFile)|%(Folder)')" Overwrite="true" />
+    <Exec Command="$(_FamlCompilerCommand) --backend &quot;$(FamlBackend)&quot; --references &quot;$(IntermediateOutputPath)faml\references.txt&quot; --assembly &quot;$(AssemblyName)&quot; --batch &quot;$(IntermediateOutputPath)faml\batch.txt&quot;" />
+    <Touch Files="@(_FamlBatch->'%(GeneratedFile)')" />
+    <ItemGroup><FileWrites Include="$(IntermediateOutputPath)faml\batch.txt" /></ItemGroup>
+  </Target>
+  <Target Name="_FamlIncludeGenerated" BeforeTargets="MarkupCompilePass1;CoreCompile" DependsOnTargets="_FamlGenerate" Condition="'@(Faml)' != '' and '$(FamlUseSourceGenerator)' != 'true'">
+    <ItemGroup Condition="'$(FamlBackend)' == 'wpf-fsharp'">
+      <_FamlExistingCompile Include="@(Compile)" />
+      <Compile Remove="@(Compile)" />
+      <Compile Include="@(Faml->'$(IntermediateOutputPath)faml\$(FamlBackend)\%(RecursiveDir)%(Filename)$(FamlGeneratedExtension)')" />
+      <Compile Include="@(_FamlExistingCompile)" />
+    </ItemGroup>
+    <ItemGroup Condition="'$(FamlBackend)' != 'wpf-fsharp'">
+      <Compile Include="@(Faml->'$(IntermediateOutputPath)faml\$(FamlBackend)\%(RecursiveDir)%(Filename)$(FamlGeneratedExtension)')" />
+    </ItemGroup>
+    <ItemGroup><FileWrites Include="@(Faml->'$(IntermediateOutputPath)faml\$(FamlBackend)\%(RecursiveDir)%(Filename)$(FamlGeneratedExtension)')" /></ItemGroup>
+  </Target>
+
+  <!--
+    XAML upgrade (FamlUpgradeXaml, default true; C# WPF projects). In a build, x2fmigrate converts the project's WPF
+    XAML (Page and ApplicationDefinition items) to FAML in obj\...\faml\xaml\ and compiles it with the FAML compiler, in
+    one process that only does work for changed files. Upgraded files leave the WPF markup compilation (no BAML, no XAML
+    parsing at run time) and their generated code is compiled instead. Nothing changes in the project: the .xaml files,
+    the code-behind, Visual Studio's XAML editor, designer and IntelliSense (design-time builds are never upgraded) stay
+    those of an ordinary WPF project.
+    A file stays ordinary XAML when it cannot be upgraded safely: no x:Class, a ResourceDictionary root, a file that
+    markup or C# string literals refer to by name (it is loaded by URI, as BAML), or markup the FAML compiler does not
+    support. The reasons are listed in obj\...\faml\xaml\report.txt. Opt out with FamlUpgradeXaml=false, or per file
+    with FamlUpgrade="false" on the item (<Page Update="Views\Legacy.xaml" FamlUpgrade="false" />).
+  -->
+  <PropertyGroup>
+    <FamlUpgradeXaml Condition="'$(FamlUpgradeXaml)' == ''">true</FamlUpgradeXaml>
+    <!-- SDK projects with UseWPF; old-style projects (no SDK) compile WPF markup without it. -->
+    <_FamlXamlUpgradeEnabled Condition="'$(FamlUpgradeXaml)' == 'true' and ('$(UseWPF)' == 'true' or '$(UsingMicrosoftNETSdk)' != 'true') and '$(MSBuildProjectExtension)' == '.csproj'">true</_FamlXamlUpgradeEnabled>
+    <_FamlXamlApplyDependsOn>_FamlXamlUpgrade</_FamlXamlApplyDependsOn>
+    <!-- WPF's temporary assembly project (*_wpftmp, for XAML that uses this project's types) compiles what the build generated. -->
+    <_FamlXamlApplyDependsOn Condition="$(MSBuildProjectName.EndsWith('_wpftmp'))">_FamlXamlDirectory</_FamlXamlApplyDependsOn>
+  </PropertyGroup>
+  <!-- Source tree only: builds x2fmigrate first (as for the source generator; not in design-time builds). -->
+  <ItemGroup Condition="'$(_FamlXamlUpgradeEnabled)' == 'true' and '$(_FamlMigratorProject)' != '' and '$(DesignTimeBuild)' != 'true'">
+    <ProjectReference Include="$(_FamlMigratorProject)" ReferenceOutputAssembly="false" Private="false" PrivateAssets="all" SkipGetTargetFrameworkProperties="true" GlobalPropertiesToRemove="TargetFramework;TargetFrameworks;Platform;RuntimeIdentifier;SelfContained;PublishReadyToRun" />
+  </ItemGroup>
+  <Target Name="_FamlXamlDirectory">
+    <PropertyGroup>
+      <_FamlXamlDir>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\$(IntermediateOutputPath)faml\xaml\'))</_FamlXamlDir>
+      <_FamlXamlRequest>$(_FamlXamlDir)request.txt</_FamlXamlRequest>
+    </PropertyGroup>
+  </Target>
+  <Target Name="_FamlXamlPrepare" DependsOnTargets="_FamlXamlDirectory;_FamlWriteReferences">
+    <Error Condition="'$(_FamlToolDotNetVersionValid)' != 'true'" Text="FamlToolDotNetVersion must be 10, 11, Framework or Auto (got '$(FamlToolDotNetVersion)')." />
+    <Error Condition="'$(NETCoreSdkVersion)' != '' and !$([MSBuild]::VersionGreaterThanOrEquals('$(NETCoreSdkVersion)', '$(_FamlToolSdkVersion)'))" Text="FamlToolDotNetVersion=$(_FamlTool) needs the .NET $(_FamlTool) SDK or later (this build uses $(NETCoreSdkVersion)). Install it, or set FamlToolDotNetVersion to Auto or Framework." />
+    <Error Condition="!Exists('$(FamlMigratorPath)')" Text="x2fmigrate (the FAML XAML upgrade) not found at '$(FamlMigratorPath)'. Restore the WPFExtension.FAMLFramework package, set FamlMigratorPath, or set FamlUpgradeXaml=false." />
+    <ItemGroup>
+      <_FamlXamlItem Include="@(ApplicationDefinition)" FamlKind="ApplicationDefinition" Condition="'%(ApplicationDefinition.Extension)' == '.xaml'" />
+      <_FamlXamlItem Include="@(Page)" FamlKind="Page" Condition="'%(Page.Extension)' == '.xaml'" />
+      <!-- The path in the project (Link for linked files) gives the markup its folder (base URI) and its output name. -->
+      <_FamlXamlItem Condition="'%(_FamlXamlItem.Link)' != ''"><FamlPath>%(_FamlXamlItem.Link)</FamlPath></_FamlXamlItem>
+      <_FamlXamlItem Condition="'%(_FamlXamlItem.Link)' == ''"><FamlPath>$([MSBuild]::MakeRelative('$(MSBuildProjectDirectory)\', '%(_FamlXamlItem.FullPath)'))</FamlPath></_FamlXamlItem>
+      <_FamlXamlItem Condition="'%(_FamlXamlItem.FamlUpgrade)' == ''"><FamlUpgrade>true</FamlUpgrade></_FamlXamlItem>
+      <_FamlXamlSource Include="@(Compile)" Condition="'%(Compile.Extension)' == '.cs'" />
+      <_FamlXamlRequestLine Include="assembly|$(AssemblyName)" />
+      <_FamlXamlRequestLine Include="references|$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\$(IntermediateOutputPath)faml\references.txt'))" />
+      <_FamlXamlRequestLine Include="output|$(_FamlXamlDir)" />
+      <!-- Code generated under obj (WPF's .g.cs name every XAML file) is not searched for file names. -->
+      <_FamlXamlRequestLine Include="generated|$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\$(BaseIntermediateOutputPath)'))" />
+      <_FamlXamlRequestLine Include="@(_FamlXamlItem->'xaml|%(FamlKind)|%(FamlUpgrade)|%(Identity)|%(FullPath)|%(FamlPath)')" />
+      <_FamlXamlRequestLine Include="@(_FamlXamlSource->'cs|%(FullPath)')" />
+    </ItemGroup>
+    <MakeDir Directories="$(_FamlXamlDir)" />
+    <WriteLinesToFile File="$(_FamlXamlRequest)" Lines="@(_FamlXamlRequestLine)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+  <!-- One x2fmigrate process: plans, converts and compiles (only the files that changed); writes converted.txt (the
+       upgraded items) and generated.txt (their code). -->
+  <Target Name="_FamlXamlUpgrade" DependsOnTargets="_FamlXamlPrepare"
+          Inputs="$(_FamlXamlRequest);@(_FamlXamlItem->'%(FullPath)');@(_FamlXamlSource);$(FamlMigratorPath);$(IntermediateOutputPath)faml\references.txt;@(ReferencePath)"
+          Outputs="$(_FamlXamlDir)converted.txt">
+    <Exec Command="$(_FamlMigratorCommand) --build &quot;$(_FamlXamlRequest)&quot;" StandardOutputImportance="high" />
+    <Touch Files="$(_FamlXamlDir)converted.txt" />
+  </Target>
+  <Target Name="_FamlXamlApply" BeforeTargets="MarkupCompilePass1;CoreCompile" DependsOnTargets="$(_FamlXamlApplyDependsOn)"
+          Condition="'$(_FamlXamlUpgradeEnabled)' == 'true' and '$(DesignTimeBuild)' != 'true' and '$(SkipCompilerExecution)' != 'true' and ('@(Page)' != '' or '@(ApplicationDefinition)' != '')">
+    <ReadLinesFromFile File="$(_FamlXamlDir)converted.txt"><Output TaskParameter="Lines" ItemName="_FamlXamlConverted" /></ReadLinesFromFile>
+    <ReadLinesFromFile File="$(_FamlXamlDir)generated.txt"><Output TaskParameter="Lines" ItemName="_FamlXamlGenerated" /></ReadLinesFromFile>
+    <ItemGroup>
+      <Page Remove="@(_FamlXamlConverted)" />
+      <ApplicationDefinition Remove="@(_FamlXamlConverted)" />
+      <Compile Include="@(_FamlXamlGenerated)" Exclude="@(Compile)" />
+      <FileWrites Include="$(_FamlXamlDir)**\*" />
+    </ItemGroup>
+  </Target>
+</Project>

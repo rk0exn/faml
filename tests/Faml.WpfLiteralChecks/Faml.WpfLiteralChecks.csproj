@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Build-time literal conversion (WpfValues) against WPF metadata read with reflection (ReflectionTypeSystem). -->
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>$(FamlToolTargetFramework)</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/Faml.Compiler/FamlTypes.cs;../../src/Faml.Compiler/ReflectionTypeSystem.cs;../../src/Faml.Compiler/WpfValues.cs" LinkBase="Compiler" />
+    <PackageReference Include="System.Reflection.MetadataLoadContext" Version="10.0.15" />
+  </ItemGroup>
+</Project>

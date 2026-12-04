@@ -1,0 +1,118 @@
+<UserControl @xmlns "http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             @xmlns:x "http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="QuickLook.Plugin.FAMLViewer.ViewerPanel"
+             FontFamily="Segoe UI, Yu Gothic UI" FontSize="12" Foreground="{DynamicResource Viewer.Foreground}">
+  <UserControl.Resources>
+    <Style x:Key="Muted" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Viewer.Muted}" />
+    </Style>
+    <Style x:Key="SectionTitle" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="0,14,0,6" />
+    </Style>
+    <Style x:Key="Badge" TargetType="Border">
+      <Setter Property="CornerRadius" Value="3" />
+      <Setter Property="Padding" Value="7,1" />
+      <Setter Property="Margin" Value="6,0,0,0" />
+      <Setter Property="Background" Value="{DynamicResource Viewer.Badge}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <!-- Tab content inherits from its TabItem: reset the header's accent color and weight. -->
+    <Style x:Key="TabContent" TargetType="FrameworkElement">
+      <Setter Property="TextElement.Foreground" Value="{DynamicResource Viewer.Foreground}" />
+      <Setter Property="TextElement.FontWeight" Value="Normal" />
+      <Setter Property="Margin" Value="0,10,0,0" />
+    </Style>
+    <Style TargetType="TabControl">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style TargetType="TabItem">
+      <Setter Property="Foreground" Value="{DynamicResource Viewer.Muted}" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="Padding" Value="14,6" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TabItem">
+            <Border x:Name="Bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="0,0,0,2" Padding="{TemplateBinding Padding}" Margin="0,0,2,0">
+              <ContentPresenter ContentSource="Header" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="Border.Background" Value="{DynamicResource Viewer.Hover}" />
+              </Trigger>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="Bd" Property="Border.BorderBrush" Value="{DynamicResource Viewer.Accent}" />
+                <Setter Property="Foreground" Value="{DynamicResource Viewer.Accent}" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </UserControl.Resources>
+
+  <DockPanel>
+    <!-- File, root element and what FAML features it uses -->
+    <DockPanel DockPanel.Dock="Top" Margin="16,8,16,4">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+        <Border Style="{StaticResource Badge}" Visibility="@!Binding(AsyncVisibility)!">
+          <TextBlock Text="faml:Async" FontSize="11" />
+        </Border>
+        <Border Style="{StaticResource Badge}" Visibility="@!Binding(DeferVisibility)!">
+          <TextBlock Text="@!Binding(DeferText)!" FontSize="11" />
+        </Border>
+        <Border Style="{StaticResource Badge}" Background="{DynamicResource Viewer.Accent}">
+          <TextBlock Text="FAML" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource Viewer.Code}" />
+        </Border>
+      </StackPanel>
+      <StackPanel>
+        <TextBlock Text="@!Binding(Heading)!" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+        <TextBlock Text="@!Binding(Details)!" Style="{StaticResource Muted}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+      </StackPanel>
+    </DockPanel>
+
+    <TabControl x:Name="Tabs" Margin="12,4,12,12">
+      <TabItem Header="プレビュー">
+        <DockPanel Style="{StaticResource TabContent}">
+          <Border DockPanel.Dock="Top" Background="{DynamicResource Viewer.Notice}" CornerRadius="4" Padding="10,6" Margin="0,0,0,8" Visibility="@!Binding(NoticeVisibility)!">
+            <TextBlock Text="@!Binding(Notice)!" TextWrapping="Wrap" />
+          </Border>
+          <Border Background="{DynamicResource Viewer.Canvas}" CornerRadius="6">
+            <Grid>
+              <ContentControl x:Name="PreviewHost" HorizontalAlignment="Center" VerticalAlignment="Center" Focusable="False" />
+              <TextBlock Text="@!Binding(PreviewMessage)!" Visibility="@!Binding(PreviewMessageVisibility)!" Style="{StaticResource Muted}"
+                         TextWrapping="Wrap" Margin="32" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+        </DockPanel>
+      </TabItem>
+      <TabItem Header="FAML">
+        <Border Style="{StaticResource TabContent}" Background="{DynamicResource Viewer.Code}" BorderBrush="{DynamicResource Viewer.Border}" BorderThickness="1" CornerRadius="4">
+          <ContentControl x:Name="FamlHost" Focusable="False" />
+        </Border>
+      </TabItem>
+      <TabItem Header="XAML (変換後)">
+        <Border Style="{StaticResource TabContent}" Background="{DynamicResource Viewer.Code}" BorderBrush="{DynamicResource Viewer.Border}" BorderThickness="1" CornerRadius="4">
+          <ContentControl x:Name="XamlHost" Focusable="False" />
+        </Border>
+      </TabItem>
+      <TabItem Header="情報">
+        <ScrollViewer Style="{StaticResource TabContent}" VerticalScrollBarVisibility="Auto">
+          <StackPanel Margin="4,0,4,12">
+            <TextBlock Text="ドキュメント" Style="{StaticResource SectionTitle}" Margin="0,4,0,6" />
+            <TextBlock Text="@!Binding(InfoText)!" FontFamily="Cascadia Mono, Consolas, MS Gothic" TextWrapping="Wrap" />
+            <TextBlock Text="プレビューで除外した内容" Style="{StaticResource SectionTitle}" />
+            <TextBlock Text="@!Binding(RemovedText)!" TextWrapping="Wrap" />
+            <TextBlock Text="プレビューの安全性" Style="{StaticResource SectionTitle}" />
+            <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap"
+                       Text="プレビューは QuickLook の中でドキュメントを読み込むため、WPF の表示用の型だけを許可し、コードを実行し得るもの (イベント ハンドラー、x:Class、x:Code、x:Static、データ プロバイダー、独自の型) と、外部のファイル・URL・ネットワーク共有を参照するもの (画像やフォントのソース、リンク先など) を取り除いてから表示します。独自のコントロールは名前付きの枠で表示します。Binding はデータなしで表示します。" />
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</UserControl>

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Visual Studio project system (CPS) rules: Faml items (shown in Solution Explorer and the Properties window) and
+     FamlPreview items (XAML generated from .faml for the XAML designer; hidden, never compiled). -->
+<ProjectSchemaDefinitions xmlns="http://schemas.microsoft.com/build/2009/properties">
+  <Rule Name="Faml"
+        DisplayName="FAML"
+        PageTemplate="generic"
+        PropertyPagesHidden="true">
+    <Rule.DataSource>
+      <DataSource Persistence="ProjectFile" HasConfigurationCondition="False" ItemType="Faml" SourceOfDefaultValue="AfterContext" />
+    </Rule.DataSource>
+    <DynamicEnumProperty Name="{}{ItemType}" DisplayName="Build Action" EnumProvider="ItemTypes" />
+    <StringProperty Name="Identity" Visible="False" ReadOnly="True">
+      <StringProperty.DataSource>
+        <DataSource Persistence="Intrinsic" ItemType="Faml" PersistedName="Identity" SourceOfDefaultValue="AfterContext" />
+      </StringProperty.DataSource>
+    </StringProperty>
+    <StringProperty Name="FullPath" DisplayName="Full Path" ReadOnly="True">
+      <StringProperty.DataSource>
+        <DataSource Persistence="Intrinsic" ItemType="Faml" PersistedName="FullPath" SourceOfDefaultValue="AfterContext" />
+      </StringProperty.DataSource>
+    </StringProperty>
+    <StringProperty Name="FileNameAndExtension" DisplayName="File Name" ReadOnly="True">
+      <StringProperty.DataSource>
+        <DataSource Persistence="Intrinsic" ItemType="Faml" PersistedName="FileNameAndExtension" SourceOfDefaultValue="AfterContext" />
+      </StringProperty.DataSource>
+    </StringProperty>
+    <StringProperty Name="SubType" Visible="False" />
+    <StringProperty Name="DependentUpon" Visible="False" />
+    <StringProperty Name="Link" Visible="False" />
+    <BoolProperty Name="Visible" Visible="False" />
+  </Rule>
+
+  <Rule Name="FamlPreview"
+        DisplayName="FAML preview"
+        PageTemplate="generic"
+        PropertyPagesHidden="true">
+    <Rule.DataSource>
+      <DataSource Persistence="ProjectFile" HasConfigurationCondition="False" ItemType="FamlPreview" SourceOfDefaultValue="AfterContext" />
+    </Rule.DataSource>
+    <StringProperty Name="Identity" Visible="False" ReadOnly="True">
+      <StringProperty.DataSource>
+        <DataSource Persistence="Intrinsic" ItemType="FamlPreview" PersistedName="Identity" SourceOfDefaultValue="AfterContext" />
+      </StringProperty.DataSource>
+    </StringProperty>
+    <StringProperty Name="FullPath" DisplayName="Full Path" ReadOnly="True">
+      <StringProperty.DataSource>
+        <DataSource Persistence="Intrinsic" ItemType="FamlPreview" PersistedName="FullPath" SourceOfDefaultValue="AfterContext" />
+      </StringProperty.DataSource>
+    </StringProperty>
+    <StringProperty Name="SubType" Visible="False" />
+    <BoolProperty Name="Visible" Visible="False" />
+  </Rule>
+</ProjectSchemaDefinitions>

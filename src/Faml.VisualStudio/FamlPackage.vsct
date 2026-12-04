@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CommandTable xmlns="http://schemas.microsoft.com/VisualStudio/2005-10-18/CommandTable" xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <Extern href="stdidcmd.h" />
+  <Extern href="vsshlids.h" />
+
+  <Commands package="guidFamlPackage">
+    <Groups>
+      <Group guid="guidFamlCommandSet" id="FamlItemGroup" priority="0x0600">
+        <Parent guid="guidSHLMainMenu" id="IDM_VS_CTXT_ITEMNODE" />
+      </Group>
+      <Group guid="guidFamlCommandSet" id="FamlEditorGroup" priority="0x0600">
+        <Parent guid="guidSHLMainMenu" id="IDM_VS_CTXT_CODEWIN" />
+      </Group>
+    </Groups>
+    <Buttons>
+      <Button guid="guidFamlCommandSet" id="cmdidConvertToXaml" priority="0x0100" type="Button">
+        <Parent guid="guidFamlCommandSet" id="FamlItemGroup" />
+        <CommandFlag>DynamicVisibility</CommandFlag>
+        <CommandFlag>DefaultInvisible</CommandFlag>
+        <Strings>
+          <ButtonText>Convert to XAML-compatible syntax</ButtonText>
+          <CanonicalName>.FAML.ConvertToXamlCompatibleSyntax</CanonicalName>
+          <LocCanonicalName>.FAML.ConvertToXamlCompatibleSyntax</LocCanonicalName>
+        </Strings>
+      </Button>
+      <Button guid="guidFamlCommandSet" id="cmdidShowPreview" priority="0x0090" type="Button">
+        <Parent guid="guidFamlCommandSet" id="FamlItemGroup" />
+        <CommandFlag>DynamicVisibility</CommandFlag>
+        <CommandFlag>DefaultInvisible</CommandFlag>
+        <Strings>
+          <ButtonText>Show FAML Preview</ButtonText>
+          <CanonicalName>.FAML.ShowPreview</CanonicalName>
+          <LocCanonicalName>.FAML.ShowPreview</LocCanonicalName>
+        </Strings>
+      </Button>
+    </Buttons>
+  </Commands>
+
+  <CommandPlacements>
+    <CommandPlacement guid="guidFamlCommandSet" id="cmdidConvertToXaml" priority="0x0100">
+      <Parent guid="guidFamlCommandSet" id="FamlEditorGroup" />
+    </CommandPlacement>
+    <CommandPlacement guid="guidFamlCommandSet" id="cmdidShowPreview" priority="0x0090">
+      <Parent guid="guidFamlCommandSet" id="FamlEditorGroup" />
+    </CommandPlacement>
+  </CommandPlacements>
+
+  <VisibilityConstraints>
+    <VisibilityItem guid="guidFamlCommandSet" id="cmdidConvertToXaml" context="guidFamlSelectedContext" />
+    <VisibilityItem guid="guidFamlCommandSet" id="cmdidShowPreview" context="guidFamlSelectedContext" />
+  </VisibilityConstraints>
+
+  <Symbols>
+    <GuidSymbol name="guidFamlPackage" value="{6644ff21-bdbc-4213-8a5b-75e5e323272c}" />
+    <GuidSymbol name="guidFamlSelectedContext" value="{caedd975-6351-433e-9f21-5165d7e366e1}" />
+    <GuidSymbol name="guidFamlCommandSet" value="{9bf9001b-66a9-4c1a-a349-bd415024ff00}">
+      <IDSymbol name="FamlItemGroup" value="0x1020" />
+      <IDSymbol name="FamlEditorGroup" value="0x1021" />
+      <IDSymbol name="cmdidConvertToXaml" value="0x0100" />
+      <IDSymbol name="cmdidShowPreview" value="0x0101" />
+    </GuidSymbol>
+  </Symbols>
+</CommandTable>

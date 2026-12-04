@@ -1,0 +1,489 @@
+<Window @xmlns "http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        @xmlns:x "http://schemas.microsoft.com/winfx/2006/xaml"
+        @xmlns:c "clr-namespace:TaskManager.Core.Controls;assembly=TaskManager.Core"
+        @xmlns:mc "http://schemas.openxmlformats.org/markup-compatibility/2006"
+        @xmlns:faml "urn:faml"
+        mc:Ignorable="faml"
+        x:Class="TaskManager.MainWindow"
+        Title="@!Binding(Title)!" Width="1180" Height="780" MinWidth="860" MinHeight="540"
+        Background="{DynamicResource Window.Background}" Foreground="{DynamicResource Text.Primary}" FontFamily="Segoe UI, Yu Gothic UI" FontSize="13" WindowStartupLocation="CenterScreen">
+  <Window.InputBindings>
+    <KeyBinding Key="F5" Command="@!Binding(RefreshCommand)!" />
+    <KeyBinding Key="Pause" Command="@!Binding(TogglePauseCommand)!" />
+  </Window.InputBindings>
+  <WindowChrome.WindowChrome>
+    <WindowChrome CaptionHeight="0" GlassFrameThickness="0,0,0,1" UseAeroCaptionButtons="False" ResizeBorderThickness="6" />
+  </WindowChrome.WindowChrome>
+  <DockPanel x:Name="Root">
+    <!-- Custom title bar (GridNx): drag, double-click to maximize, Windows 11 snap layouts on the maximize button -->
+    <c:GridNx DockPanel.Dock="Top" Height="40" Background="{DynamicResource Title.Background}">
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="16,0,0,0" IsHitTestVisible="False">
+        <TextBlock Text="&#xE9D9;" Style="{StaticResource Icon}" FontSize="16" Foreground="{DynamicResource Accent}" />
+        <TextBlock Text="タスク マネージャー" Foreground="{DynamicResource Text.Primary}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <Border Background="@!Binding(ImplementationBrush)!" CornerRadius="3" Padding="8,1" Margin="12,0,0,0" VerticalAlignment="Center">
+          <TextBlock Text="@!Binding(Implementation)!" Foreground="White" FontWeight="Bold" FontSize="12" />
+        </Border>
+        <TextBlock Text="@!Binding(StartupBadge)!" Foreground="{DynamicResource Text.Secondary}" Margin="12,0,0,0" VerticalAlignment="Center" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button Content="{DynamicResource Glyph.Minimize}" Style="{StaticResource CaptionButton}" c:GridNx.SystemButtonHitTest="HTMINBUTTON" Click="OnMinimizeClick" ToolTip="最小化" />
+        <Button x:Name="MaximizeButton" Content="{DynamicResource Glyph.Maximize}" Style="{StaticResource CaptionButton}" c:GridNx.SystemButtonHitTest="HTMAXBUTTON" Click="OnMaximizeClick" />
+        <Button Content="{DynamicResource Glyph.Close}" Style="{StaticResource CloseCaptionButton}" c:GridNx.SystemButtonHitTest="HTCLOSE" Click="OnCloseClick" ToolTip="閉じる" />
+      </StackPanel>
+    </c:GridNx>
+
+    <!-- Toolbar -->
+    <Border DockPanel.Dock="Top" Background="{DynamicResource Card.Background}" BorderBrush="{DynamicResource Card.Border}" BorderThickness="0,0,0,1" Padding="14,6">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <TextBlock Text="更新間隔" Foreground="{DynamicResource Text.Secondary}" VerticalAlignment="Center" Margin="0,0,6,0" />
+        <ComboBox ItemsSource="@!Binding(Intervals)!" SelectedItem="@!Binding(SelectedInterval, Mode:TwoWay)!" DisplayMemberPath="Label" Width="76" />
+        <Button Command="@!Binding(TogglePauseCommand)!" Margin="10,0,0,0">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="@!Binding(PauseGlyph)!" Style="{StaticResource Icon}" />
+            <TextBlock Text="@!Binding(PauseText)!" />
+          </StackPanel>
+        </Button>
+        <Button Command="@!Binding(RefreshCommand)!">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="&#xE72C;" Style="{StaticResource Icon}" />
+            <TextBlock Text="今すぐ更新 (F5)" />
+          </StackPanel>
+        </Button>
+        <Button Command="@!Binding(ToggleThemeCommand)!" Margin="16,0,0,0">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="@!Binding(ThemeGlyph)!" Style="{StaticResource Icon}" />
+            <TextBlock Text="@!Binding(ThemeText)!" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </Border>
+
+    <!-- Status bar -->
+    <Border DockPanel.Dock="Bottom" Background="{DynamicResource Card.Background}" BorderBrush="{DynamicResource Card.Border}" BorderThickness="0,1,0,0" Padding="14,5">
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Right" Text="@!Binding(Processes.Summary)!" Foreground="{DynamicResource Text.Secondary}" />
+        <TextBlock Text="@!Binding(Status)!" Foreground="{DynamicResource Text.Secondary}" TextTrimming="CharacterEllipsis" />
+      </DockPanel>
+    </Border>
+
+    <TabControl Margin="14,8,14,6">
+      <!-- ===================== Processes ===================== -->
+      <TabItem AutomationProperties.Name="プロセス">
+        <TabItem.Header>
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="&#xE71D;" Style="{StaticResource Icon}" FontSize="15" />
+            <TextBlock Text="プロセス" />
+          </StackPanel>
+        </TabItem.Header>
+        <Grid Style="{StaticResource TabContent}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="320" />
+          </Grid.ColumnDefinitions>
+          <DockPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+              <Button DockPanel.Dock="Right" Command="@!Binding(Processes.EndTaskCommand)!" Background="{DynamicResource Danger}" Foreground="{DynamicResource Danger.Foreground}" BorderBrush="{DynamicResource Danger}">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="&#xE711;" Style="{StaticResource Icon}" />
+                  <TextBlock Text="タスクの終了 (Del)" />
+                </StackPanel>
+              </Button>
+              <Button DockPanel.Dock="Right" Command="@!Binding(Processes.ClearSearchCommand)!">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="&#xE894;" Style="{StaticResource Icon}" />
+                  <TextBlock Text="クリア" />
+                </StackPanel>
+              </Button>
+              <TextBlock DockPanel.Dock="Left" Text="&#xE721;" Style="{StaticResource Icon}" Foreground="{DynamicResource Text.Secondary}" />
+              <TextBlock DockPanel.Dock="Left" Text="検索 (名前 / PID)" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource Text.Secondary}" />
+              <TextBox Text="@!Binding(Processes.SearchText, Mode:TwoWay, UpdateSourceTrigger:PropertyChanged)!" />
+            </DockPanel>
+            <DataGrid x:Name="ProcessGrid" ItemsSource="@!Binding(Processes.View)!" SelectedItem="@!Binding(Processes.Selected, Mode:TwoWay)!" Sorting="OnProcessSorting">
+              <DataGrid.InputBindings>
+                <KeyBinding Key="Delete" Command="@!Binding(Processes.EndTaskCommand)!" />
+              </DataGrid.InputBindings>
+              <DataGrid.ContextMenu>
+                <ContextMenu>
+                  <MenuItem Header="タスクの終了" InputGestureText="Del" Command="@!Binding(Processes.EndTaskCommand)!">
+                    <MenuItem.Icon>
+                      <TextBlock Text="&#xE711;" Style="{StaticResource Icon}" Margin="0" />
+                    </MenuItem.Icon>
+                  </MenuItem>
+                  <MenuItem Header="ファイルの場所を開く" Command="@!Binding(Processes.ShowInExplorerCommand)!">
+                    <MenuItem.Icon>
+                      <TextBlock Text="&#xE838;" Style="{StaticResource Icon}" Margin="0" />
+                    </MenuItem.Icon>
+                  </MenuItem>
+                  <Separator Style="{StaticResource MenuSeparator}" />
+                  <MenuItem Header="詳細をコピー" Command="@!Binding(Processes.CopyDetailsCommand)!">
+                    <MenuItem.Icon>
+                      <TextBlock Text="&#xE8C8;" Style="{StaticResource Icon}" Margin="0" />
+                    </MenuItem.Icon>
+                  </MenuItem>
+                </ContextMenu>
+              </DataGrid.ContextMenu>
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="名前" Binding="@!Binding(Name)!" Width="2*" ElementStyle="{StaticResource CellText}" />
+                <DataGridTextColumn Header="PID" Binding="@!Binding(Id)!" Width="70" ElementStyle="{StaticResource CellNumber}" />
+                <DataGridTemplateColumn Header="CPU" Width="78" SortMemberPath="Cpu">
+                  <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                      <Border Background="@!Binding(CpuBrush)!">
+                        <TextBlock Text="@!Binding(CpuText)!" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0" />
+                      </Border>
+                    </DataTemplate>
+                  </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="メモリ" Width="96" SortMemberPath="PrivateWorkingSet">
+                  <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                      <Border Background="@!Binding(MemoryBrush)!">
+                        <TextBlock Text="@!Binding(MemoryText)!" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0" />
+                      </Border>
+                    </DataTemplate>
+                  </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="I/O" Binding="@!Binding(IoText)!" SortMemberPath="IoRate" Width="96" ElementStyle="{StaticResource CellNumber}" />
+                <DataGridTextColumn Header="スレッド" Binding="@!Binding(Threads)!" Width="70" ElementStyle="{StaticResource CellNumber}" />
+                <DataGridTextColumn Header="ハンドル" Binding="@!Binding(Handles)!" Width="76" ElementStyle="{StaticResource CellNumber}" />
+                <DataGridTextColumn Header="優先度" Binding="@!Binding(PriorityText)!" SortMemberPath="Priority" Width="80" ElementStyle="{StaticResource CellText}" />
+                <DataGridTextColumn Header="セッション" Binding="@!Binding(SessionId)!" Width="70" ElementStyle="{StaticResource CellNumber}" />
+              </DataGrid.Columns>
+            </DataGrid>
+          </DockPanel>
+
+          <!-- Details of the selected process -->
+          <Border Grid.Column="1" Style="{StaticResource Card}" Margin="12,0,0,0">
+            <Grid>
+              <TextBlock Text="プロセスを選択すると詳細を表示します。右クリックで操作メニュー、Del キーで終了できます。" Visibility="@!Binding(Processes.PlaceholderVisibility)!" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+              <StackPanel Visibility="@!Binding(Processes.DetailsVisibility)!">
+                <TextBlock Text="@!Binding(Processes.Selected.Name)!" Style="{StaticResource Heading}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="@!Binding(Processes.SelectedPath)!" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,12" />
+                <DockPanel Style="{StaticResource DetailRow}">
+                  <TextBlock Text="PID" Style="{StaticResource DetailLabel}" />
+                  <TextBlock Text="@!Binding(Processes.Selected.Id)!" />
+                </DockPanel>
+                <DockPanel Style="{StaticResource DetailRow}">
+                  <TextBlock Text="親プロセス" Style="{StaticResource DetailLabel}" />
+                  <TextBlock Text="@!Binding(Processes.SelectedParent)!" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+                <DockPanel Style="{StaticResource DetailRow}">
+                  <TextBlock Text="開始時刻" Style="{StaticResource DetailLabel}" />
+                  <TextBlock Text="@!Binding(Processes.Selected.StartTimeText)!" />
+                </DockPanel>
+                <DockPanel Style="{StaticResource DetailRow}">
+                  <TextBlock Text="CPU" Style="{StaticResource DetailLabel}" />
+                  <TextBlock Text="@!Binding(Processes.Selected.CpuText)!" />
+                </DockPanel>
+                <DockPanel Style="{StaticResource DetailRow}">
+                  <TextBlock Text="メモリ (専用 WS)" Style="{StaticResource DetailLabel}" />
+                  <TextBlock Text="@!Binding(Processes.Selected.MemoryText)!" />
+                </DockPanel>
+                <DockPanel Style="{StaticResource DetailRow}">
+                  <TextBlock Text="ワーキング セット" Style="{StaticResource DetailLabel}" />
+                  <TextBlock Text="@!Binding(Processes.Selected.WorkingSetText)!" />
+                </DockPanel>
+                <DockPanel Style="{StaticResource DetailRow}">
+                  <TextBlock Text="コミット サイズ" Style="{StaticResource DetailLabel}" />
+                  <TextBlock Text="@!Binding(Processes.Selected.PrivateBytesText)!" />
+                </DockPanel>
+                <DockPanel Style="{StaticResource DetailRow}">
+                  <TextBlock Text="I/O" Style="{StaticResource DetailLabel}" />
+                  <TextBlock Text="@!Binding(Processes.Selected.IoText)!" />
+                </DockPanel>
+                <DockPanel Style="{StaticResource DetailRow}">
+                  <TextBlock Text="スレッド / ハンドル" Style="{StaticResource DetailLabel}" />
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="@!Binding(Processes.Selected.Threads)!" />
+                    <TextBlock Text=" / " />
+                    <TextBlock Text="@!Binding(Processes.Selected.Handles)!" />
+                  </StackPanel>
+                </DockPanel>
+                <DockPanel Style="{StaticResource DetailRow}">
+                  <TextBlock Text="優先度" Style="{StaticResource DetailLabel}" />
+                  <TextBlock Text="@!Binding(Processes.Selected.PriorityText)!" />
+                </DockPanel>
+                <DockPanel Style="{StaticResource DetailRow}">
+                  <TextBlock Text="セッション" Style="{StaticResource DetailLabel}" />
+                  <TextBlock Text="@!Binding(Processes.Selected.SessionId)!" />
+                </DockPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                  <Button Command="@!Binding(Processes.ShowInExplorerCommand)!" Margin="0">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Text="&#xE838;" Style="{StaticResource Icon}" />
+                      <TextBlock Text="ファイルの場所を開く" />
+                    </StackPanel>
+                  </Button>
+                  <Button Command="@!Binding(Processes.CopyDetailsCommand)!">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Text="&#xE8C8;" Style="{StaticResource Icon}" />
+                      <TextBlock Text="詳細をコピー" />
+                    </StackPanel>
+                  </Button>
+                </StackPanel>
+              </StackPanel>
+            </Grid>
+          </Border>
+        </Grid>
+      </TabItem>
+
+      <!-- ===================== Performance ===================== -->
+      <TabItem AutomationProperties.Name="パフォーマンス">
+        <TabItem.Header>
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="&#xE9D9;" Style="{StaticResource Icon}" FontSize="15" />
+            <TextBlock Text="パフォーマンス" />
+          </StackPanel>
+        </TabItem.Header>
+        <!-- Not visible at startup: built after the first frame (or when the tab is selected). XAML ignores faml:. -->
+        <ScrollViewer faml:Defer="True" VerticalScrollBarVisibility="Auto" Style="{StaticResource TabContent}">
+          <StackPanel>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <DockPanel>
+                  <TextBlock DockPanel.Dock="Right" Text="@!Binding(Performance.CpuName)!" Style="{StaticResource Caption}" VerticalAlignment="Bottom" />
+                  <TextBlock Text="CPU" Style="{StaticResource Heading}" />
+                </DockPanel>
+                <TextBlock Text="使用率 (%) — 直近 60 サンプル" Style="{StaticResource Caption}" Margin="0,8,0,4" />
+                <Border BorderBrush="{DynamicResource Graph.CpuBorder}" BorderThickness="1" Height="160">
+                  <c:SparklineGraph Values="@!Binding(Performance.CpuValues)!" Stroke="{DynamicResource Graph.Cpu}" Fill="{DynamicResource Graph.CpuFill}" GridBrush="{DynamicResource Graph.Grid}" />
+                </Border>
+                <WrapPanel>
+                  <StackPanel Style="{StaticResource Stat}">
+                    <TextBlock Text="使用率" Style="{StaticResource Caption}" />
+                    <TextBlock Text="@!Binding(Performance.CpuText)!" Style="{StaticResource Value}" />
+                  </StackPanel>
+                  <StackPanel Style="{StaticResource Stat}">
+                    <TextBlock Text="基本速度" Style="{StaticResource Caption}" />
+                    <TextBlock Text="@!Binding(Performance.BaseSpeedText)!" Style="{StaticResource Value}" />
+                  </StackPanel>
+                  <StackPanel Style="{StaticResource Stat}">
+                    <TextBlock Text="論理プロセッサ" Style="{StaticResource Caption}" />
+                    <TextBlock Text="@!Binding(Performance.LogicalProcessorsText)!" Style="{StaticResource Value}" />
+                  </StackPanel>
+                  <StackPanel Style="{StaticResource Stat}">
+                    <TextBlock Text="プロセス" Style="{StaticResource Caption}" />
+                    <TextBlock Text="@!Binding(Performance.ProcessesText)!" Style="{StaticResource Value}" />
+                  </StackPanel>
+                  <StackPanel Style="{StaticResource Stat}">
+                    <TextBlock Text="スレッド" Style="{StaticResource Caption}" />
+                    <TextBlock Text="@!Binding(Performance.ThreadsText)!" Style="{StaticResource Value}" />
+                  </StackPanel>
+                  <StackPanel Style="{StaticResource Stat}">
+                    <TextBlock Text="ハンドル" Style="{StaticResource Caption}" />
+                    <TextBlock Text="@!Binding(Performance.HandlesText)!" Style="{StaticResource Value}" />
+                  </StackPanel>
+                  <StackPanel Style="{StaticResource Stat}">
+                    <TextBlock Text="稼働時間" Style="{StaticResource Caption}" />
+                    <TextBlock Text="@!Binding(Performance.UptimeText)!" Style="{StaticResource Value}" />
+                  </StackPanel>
+                </WrapPanel>
+                <TextBlock Text="論理プロセッサごとの使用率" Style="{StaticResource Caption}" Margin="0,16,0,6" />
+                <ItemsControl ItemsSource="@!Binding(Performance.Cores)!">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <UniformGrid Columns="@!Binding(Performance.CoreColumns)!" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Border BorderBrush="{DynamicResource Graph.CpuBorder}" BorderThickness="1" Margin="0,0,6,6" Height="64">
+                        <Grid>
+                          <c:SparklineGraph Values="@!Binding(Values)!" Stroke="{DynamicResource Graph.Cpu}" Fill="{DynamicResource Graph.CpuFill}" />
+                          <TextBlock Text="@!Binding(Label)!" FontSize="10" Foreground="{DynamicResource Text.Secondary}" Margin="4,2" />
+                          <TextBlock Text="@!Binding(UsageText)!" FontSize="10" HorizontalAlignment="Right" Margin="4,2" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <DockPanel>
+                  <TextBlock DockPanel.Dock="Right" Text="@!Binding(Performance.MemoryText)!" Style="{StaticResource Caption}" VerticalAlignment="Bottom" />
+                  <TextBlock Text="メモリ" Style="{StaticResource Heading}" />
+                </DockPanel>
+                <TextBlock Text="物理メモリ使用率 (%)" Style="{StaticResource Caption}" Margin="0,8,0,4" />
+                <Border BorderBrush="{DynamicResource Graph.MemoryBorder}" BorderThickness="1" Height="120">
+                  <c:SparklineGraph Values="@!Binding(Performance.MemoryValues)!" Stroke="{DynamicResource Graph.Memory}" Fill="{DynamicResource Graph.MemoryFill}" GridBrush="{DynamicResource Graph.Grid}" />
+                </Border>
+                <WrapPanel>
+                  <StackPanel Style="{StaticResource Stat}">
+                    <TextBlock Text="使用中" Style="{StaticResource Caption}" />
+                    <TextBlock Text="@!Binding(Performance.InUseText)!" Style="{StaticResource Value}" />
+                  </StackPanel>
+                  <StackPanel Style="{StaticResource Stat}">
+                    <TextBlock Text="利用可能" Style="{StaticResource Caption}" />
+                    <TextBlock Text="@!Binding(Performance.AvailableText)!" Style="{StaticResource Value}" />
+                  </StackPanel>
+                  <StackPanel Style="{StaticResource Stat}">
+                    <TextBlock Text="コミット済み" Style="{StaticResource Caption}" />
+                    <TextBlock Text="@!Binding(Performance.CommittedText)!" Style="{StaticResource Value}" />
+                  </StackPanel>
+                  <StackPanel Style="{StaticResource Stat}">
+                    <TextBlock Text="キャッシュ済み" Style="{StaticResource Caption}" />
+                    <TextBlock Text="@!Binding(Performance.CachedText)!" Style="{StaticResource Value}" />
+                  </StackPanel>
+                  <StackPanel Style="{StaticResource Stat}">
+                    <TextBlock Text="ページ プール" Style="{StaticResource Caption}" />
+                    <TextBlock Text="@!Binding(Performance.PagedPoolText)!" Style="{StaticResource Value}" />
+                  </StackPanel>
+                  <StackPanel Style="{StaticResource Stat}">
+                    <TextBlock Text="非ページ プール" Style="{StaticResource Caption}" />
+                    <TextBlock Text="@!Binding(Performance.NonPagedPoolText)!" Style="{StaticResource Value}" />
+                  </StackPanel>
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <DockPanel>
+                  <TextBlock DockPanel.Dock="Right" Text="@!Binding(Performance.IoText)!" Style="{StaticResource Caption}" VerticalAlignment="Bottom" />
+                  <TextBlock Text="I/O (全プロセス合計)" Style="{StaticResource Heading}" />
+                </DockPanel>
+                <TextBlock Text="ディスク・ネットワーク・デバイスへの転送量 (自動スケール)" Style="{StaticResource Caption}" Margin="0,8,0,4" />
+                <Border BorderBrush="{DynamicResource Graph.IoBorder}" BorderThickness="1" Height="100">
+                  <c:SparklineGraph Values="@!Binding(Performance.IoValues)!" Maximum="@!Binding(Performance.IoMaximum)!" Stroke="{DynamicResource Graph.Io}" Fill="{DynamicResource Graph.IoFill}" GridBrush="{DynamicResource Graph.Grid}" />
+                </Border>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- ===================== Startup: FAML vs XAML ===================== -->
+      <TabItem AutomationProperties.Name="起動時間 (FAML vs XAML)">
+        <TabItem.Header>
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Text="&#xE916;" Style="{StaticResource Icon}" FontSize="15" />
+            <TextBlock Text="起動時間 (FAML vs XAML)" />
+          </StackPanel>
+        </TabItem.Header>
+        <!-- Not visible at startup: built after the first frame (or when the tab is selected). XAML ignores faml:. -->
+        <ScrollViewer faml:Defer="True" VerticalScrollBarVisibility="Auto" Style="{StaticResource TabContent}">
+          <StackPanel>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock Text="このプロセスの起動" Style="{StaticResource Heading}" />
+                <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0"
+                           Text="FAML 版と XAML 版は、同じマークアップ (XAML 版は FAML から機械的に生成)、同じ ViewModel、同じコードビハインドから作られています。違いは UI ツリーの作り方だけです。FAML はビルド時に C# のコードへ変換し、XAML は実行時に BAML を解析してオブジェクトを作ります。" />
+                <WrapPanel>
+                  <StackPanel Style="{StaticResource Stat}">
+                    <TextBlock Text="実装" Style="{StaticResource Caption}" />
+                    <TextBlock Text="@!Binding(Startup.CurrentImplementation)!" Style="{StaticResource Value}" Foreground="@!Binding(ImplementationBrush)!" />
+                  </StackPanel>
+                  <StackPanel Style="{StaticResource Stat}">
+                    <TextBlock Text="初回フレームまで" Style="{StaticResource Caption}" />
+                    <TextBlock Text="@!Binding(Startup.CurrentFirstFrame)!" Style="{StaticResource Value}" />
+                  </StackPanel>
+                  <StackPanel Style="{StaticResource Stat}">
+                    <TextBlock Text="UI 完成まで" Style="{StaticResource Caption}" />
+                    <TextBlock Text="@!Binding(Startup.CurrentIdle)!" Style="{StaticResource Value}" />
+                  </StackPanel>
+                  <StackPanel Style="{StaticResource Stat}">
+                    <TextBlock Text="ランタイム起動" Style="{StaticResource Caption}" />
+                    <TextBlock Text="@!Binding(Startup.CurrentRuntime)!" Style="{StaticResource Value}" />
+                  </StackPanel>
+                  <StackPanel Style="{StaticResource Stat}">
+                    <TextBlock Text="App 初期化" Style="{StaticResource Caption}" />
+                    <TextBlock Text="@!Binding(Startup.CurrentAppInitialize)!" Style="{StaticResource Value}" />
+                  </StackPanel>
+                  <StackPanel Style="{StaticResource Stat}">
+                    <TextBlock Text="InitializeComponent" Style="{StaticResource Caption}" />
+                    <TextBlock Text="@!Binding(Startup.CurrentWindowInitialize)!" Style="{StaticResource Value}" />
+                  </StackPanel>
+                  <StackPanel Style="{StaticResource Stat}">
+                    <TextBlock Text="表示 → 初回フレーム" Style="{StaticResource Caption}" />
+                    <TextBlock Text="@!Binding(Startup.CurrentShow)!" Style="{StaticResource Value}" />
+                  </StackPanel>
+                  <StackPanel Style="{StaticResource Stat}">
+                    <TextBlock Text="割り当て" Style="{StaticResource Caption}" />
+                    <TextBlock Text="@!Binding(Startup.CurrentAllocated)!" Style="{StaticResource Value}" />
+                  </StackPanel>
+                  <StackPanel Style="{StaticResource Stat}">
+                    <TextBlock Text="アセンブリ" Style="{StaticResource Caption}" />
+                    <TextBlock Text="@!Binding(Startup.CurrentAssemblies)!" Style="{StaticResource Value}" />
+                  </StackPanel>
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock Text="FAML 版と XAML 版を交互に起動して比較" Style="{StaticResource Heading}" />
+                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                  <TextBlock Text="対象" VerticalAlignment="Center" Margin="0,0,6,0" />
+                  <ComboBox ItemsSource="@!Binding(Startup.Modes)!" SelectedItem="@!Binding(Startup.SelectedMode, Mode:TwoWay)!" DisplayMemberPath="Label" Width="240" />
+                  <TextBlock Text="回数" VerticalAlignment="Center" Margin="14,0,6,0" />
+                  <ComboBox ItemsSource="@!Binding(Startup.RunOptions)!" SelectedItem="@!Binding(Startup.SelectedRuns, Mode:TwoWay)!" Width="64" />
+                  <Button Command="@!Binding(Startup.RunCommand)!" Background="{DynamicResource Accent}" Foreground="{DynamicResource Accent.Foreground}" BorderBrush="{DynamicResource Accent}" Margin="14,0,0,0">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Text="&#xE768;" Style="{StaticResource Icon}" />
+                      <TextBlock Text="計測開始" />
+                    </StackPanel>
+                  </Button>
+                  <Button Command="@!Binding(Startup.CancelCommand)!">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Text="&#xE71A;" Style="{StaticResource Icon}" />
+                      <TextBlock Text="中止" />
+                    </StackPanel>
+                  </Button>
+                  <Button Command="@!Binding(Startup.CopyCommand)!">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Text="&#xE8C8;" Style="{StaticResource Icon}" />
+                      <TextBlock Text="結果を Markdown でコピー" />
+                    </StackPanel>
+                  </Button>
+                </StackPanel>
+                <TextBlock Text="@!Binding(Startup.ModeStatus)!" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                <ProgressBar Value="@!Binding(Startup.Progress, Mode:OneWay)!" Maximum="100" Height="4" Margin="0,10,0,4" />
+                <TextBlock Text="@!Binding(Startup.ProgressText)!" Style="{StaticResource Caption}" />
+              </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Visibility="@!Binding(Startup.PlaceholderVisibility)!">
+              <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap"
+                         Text="「計測開始」を押すと、FAML 版と XAML 版を交互に (FAML→XAML、XAML→FAML の順を入れ替えながら) 起動し、各プロセスが初回フレーム描画時に報告する値を集計します。最初の 2 往復はウォームアップとして除外し、中央値で比較します。" />
+            </Border>
+
+            <Border Style="{StaticResource Card}" Visibility="@!Binding(Startup.ResultsVisibility)!">
+              <StackPanel>
+                <TextBlock Text="@!Binding(Startup.Headline)!" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" TextWrapping="Wrap" />
+                <TextBlock Text="@!Binding(Startup.SubHeadline)!" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,14" />
+                <ItemsControl ItemsSource="@!Binding(Startup.Rows)!">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <StackPanel Margin="0,0,0,16">
+                        <DockPanel>
+                          <TextBlock DockPanel.Dock="Right" Text="@!Binding(DeltaText)!" Foreground="@!Binding(DeltaBrush)!" FontWeight="SemiBold" />
+                          <TextBlock Text="@!Binding(Label)!" FontWeight="SemiBold" FontSize="14" />
+                        </DockPanel>
+                        <TextBlock Text="@!Binding(Description)!" Style="{StaticResource Caption}" Margin="0,0,0,4" />
+                        <StackPanel Orientation="Horizontal" Margin="0,2">
+                          <TextBlock Text="FAML" Width="44" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" />
+                          <Border Width="@!Binding(FamlBarWidth)!" Height="14" Background="{DynamicResource Accent}" CornerRadius="2" VerticalAlignment="Center" />
+                          <TextBlock Text="@!Binding(FamlText)!" Margin="8,0,0,0" FontWeight="SemiBold" />
+                          <TextBlock Text="@!Binding(FamlDetail)!" Style="{StaticResource Caption}" Margin="12,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,2">
+                          <TextBlock Text="XAML" Width="44" Foreground="{DynamicResource Text.Xaml}" FontWeight="SemiBold" />
+                          <Border Width="@!Binding(XamlBarWidth)!" Height="14" Background="{DynamicResource Bar.Xaml}" CornerRadius="2" VerticalAlignment="Center" />
+                          <TextBlock Text="@!Binding(XamlText)!" Margin="8,0,0,0" FontWeight="SemiBold" />
+                          <TextBlock Text="@!Binding(XamlDetail)!" Style="{StaticResource Caption}" Margin="12,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</Window>

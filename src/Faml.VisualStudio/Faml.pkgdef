@@ -1,0 +1,12 @@
+; .faml opens in the Visual Studio text editor with the FAML content type (FamlEditor.cs): FAML syntax is
+; colored and diagnosed as FAML, never as XAML. The preview is a XAML document converted from the FAML
+; (obj\faml\preview\*.xaml, FamlPreviewManager.cs) and opened in the Visual Studio XAML designer, whose XAML
+; language service also provides the IntelliSense items for the FAML editor (FamlCompletion.cs).
+
+[$RootKey$\Editors\{8B382828-6202-11D1-8870-0000F87579D2}\Extensions]
+"faml"=dword:00000064
+
+; Nest X.faml.cs under X.faml like XAML code-behind (classic C# project system; SDK-style projects use
+; DependentUpon from the FAML build targets).
+[$RootKey$\Projects\{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}\RelatedFiles\.faml]
+".faml.cs"=dword:00000039
