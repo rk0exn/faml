@@ -31,7 +31,19 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v5
+      # This repository uses SHA-256 object names; actions/checkout initializes a SHA-1 repository and cannot fetch them.
+      - name: Check out (SHA-256 repository)
+        shell: pwsh
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          $auth = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("x-access-token:$env:TOKEN"))
+          git init -q --object-format=sha256 .
+          git remote add origin "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY"
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" fetch --no-tags --depth=1 origin $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git checkout -q --detach FETCH_HEAD
+          git log -1 --format='%H %s'
 
       - name: Set up .NET 10 and .NET 11 SDKs
         uses: actions/setup-dotnet@v5
@@ -66,7 +78,19 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v5
+      # This repository uses SHA-256 object names; actions/checkout initializes a SHA-1 repository and cannot fetch them.
+      - name: Check out (SHA-256 repository)
+        shell: pwsh
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          $auth = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("x-access-token:$env:TOKEN"))
+          git init -q --object-format=sha256 .
+          git remote add origin "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY"
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" fetch --no-tags --depth=1 origin $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git checkout -q --detach FETCH_HEAD
+          git log -1 --format='%H %s'
 
       - name: Set up .NET 10 and .NET 11 SDKs
         uses: actions/setup-dotnet@v5
