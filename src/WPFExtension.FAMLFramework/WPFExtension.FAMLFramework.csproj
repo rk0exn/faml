@@ -12,6 +12,11 @@
     <Description>Build-time FAML compiler and WPF integration. Ordinary WPF XAML is upgraded to FAML at build time.</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>
+    <!-- MIT (LICENSE, also packed with its copyright notice, which the license asks copies to carry). -->
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/rk0exn/faml</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/rk0exn/faml</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
     <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);_FamlCompilerPackageFiles;_FamlNetFrameworkToolsPackageFiles</TargetsForTfmSpecificContentInPackage>
   </PropertyGroup>
 
@@ -23,6 +28,7 @@
          restores x2fmigrate (all its target frameworks) for that publish. -->
     <ProjectReference Include="..\x2fmigrate\x2fmigrate.csproj" Condition="'$(MSBuildIsRestoring)' == 'true'" ReferenceOutputAssembly="false" Private="false" PrivateAssets="all" SkipGetTargetFrameworkProperties="true" />
     <None Include="..\..\README.md" Pack="true" PackagePath="/" />
+    <None Include="..\..\LICENSE;..\..\THIRD-PARTY-NOTICES.md;..\..\THIRD-PARTY-NOTICES.dotnet.txt" Pack="true" PackagePath="/" Visible="false" />
     <None Include="..\..\assets\faml-icon-128.png" Pack="true" PackagePath="icon.png" Visible="false" />
     <None Include="..\..\buildTransitive\WPFExtension.FAMLFramework.props" Pack="true" PackagePath="buildTransitive/" />
     <None Include="..\..\buildTransitive\WPFExtension.FAMLFramework.targets" Pack="true" PackagePath="buildTransitive/" />

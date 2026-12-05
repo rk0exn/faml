@@ -6,17 +6,17 @@
 
     Versions:
       FamlReleaseVersion  1.5.0          numeric version (assembly versions 1.5.0.0; the template wizard's identity)
-      FamlVersionSuffix   rc.2.1         prerelease label (beta.N, rc.N or rc.N.M; empty for the final release: -p:FamlVersionSuffix=)
-      FamlPackageVersion  1.5.0-rc.2.1   NuGet package and informational versions
-      FamlVsixVersion     1.5.0.121      VSIX Identity Version (numeric only): beta.N -> .N, rc.N[.M] -> .(100+10N+M),
+      FamlVersionSuffix   (empty)        prerelease label (beta.N, rc.N or rc.N.M; empty for the final release)
+      FamlPackageVersion  1.5.0          NuGet package and informational versions
+      FamlVsixVersion     1.5.0.1000     VSIX Identity Version (numeric only): beta.N -> .N, rc.N[.M] -> .(100+10N+M),
                                          final -> .1000, so every later prerelease and the final release update an installed
                                          extension. (Released before rc.2.1: beta.1 as 1.5.0, beta.N as .N, rc.1 / rc.2 as
                                          .101 / .102; the 10N rule starts with rc.2.1 = .121, above them.)
-    Author: rk0exn (NuGet authors, assembly company and copyright, VSIX publisher).
+    Author: rk0exn (NuGet authors, assembly company and copyright, VSIX publisher). License: MIT (LICENSE).
   -->
   <PropertyGroup>
     <FamlReleaseVersion Condition="'$(FamlReleaseVersion)' == ''">1.5.0</FamlReleaseVersion>
-    <FamlVersionSuffix>rc.2.1</FamlVersionSuffix>
+    <FamlVersionSuffix></FamlVersionSuffix>
     <FamlPackageVersion>$(FamlReleaseVersion)</FamlPackageVersion>
     <FamlPackageVersion Condition="'$(FamlVersionSuffix)' != ''">$(FamlReleaseVersion)-$(FamlVersionSuffix)</FamlPackageVersion>
     <_FamlSuffixKind>$([System.Text.RegularExpressions.Regex]::Match('$(FamlVersionSuffix)', '^(beta|rc)(?=\.\d+$)|^rc(?=\.\d+\.\d$)').Value)</_FamlSuffixKind>

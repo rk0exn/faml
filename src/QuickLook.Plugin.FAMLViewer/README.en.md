@@ -63,4 +63,4 @@ tests/QuickLook.FAMLViewerChecks/bin/Release/net48/QuickLook.FAMLViewerChecks.ex
 
 ## License
 
-QuickLook and `QuickLook.Common` are distributed under GPL-3.0. Before publishing this plugin, check that its distribution terms are compatible with the GPL (QuickLook plugins are generally published under GPL-3.0 or compatible licenses).
+The plugin is published under the MIT License, like the rest of FAML ([LICENSE](../../LICENSE); the `.qlplugin` carries it). QuickLook and `QuickLook.Common` are distributed under GPL-3.0; the plugin references `QuickLook.Common` of the installed QuickLook and does not bundle it. The MIT License is compatible with GPL-3.0, which QuickLook plugins are generally published under or compatible with.

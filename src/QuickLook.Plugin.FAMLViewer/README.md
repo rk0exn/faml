@@ -63,4 +63,4 @@ tests/QuickLook.FAMLViewerChecks/bin/Release/net48/QuickLook.FAMLViewerChecks.ex
 
 ## ライセンス
 
-QuickLook と `QuickLook.Common` は GPL-3.0 で配布されています。このプラグインを公開する前に、配布条件が GPL と両立することを確認してください (QuickLook のプラグインは一般に GPL-3.0 または互換のライセンスで公開されています)。
+このプラグインは、FAML のほかの部分と同じく MIT ライセンスで公開しています ([LICENSE](../../LICENSE)。`.qlplugin` にも同梱)。QuickLook と `QuickLook.Common` は GPL-3.0 で配布されています。このプラグインはインストール済みの QuickLook の `QuickLook.Common` を参照し、同梱しません。MIT ライセンスは GPL-3.0 と両立します (QuickLook のプラグインは一般に GPL-3.0 または互換のライセンスで公開されています)。

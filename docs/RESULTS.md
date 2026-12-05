@@ -2,6 +2,21 @@
 
 最終更新: 2026-12-05 / 検証環境: Windows 11 Pro (10.0.26300)、.NET SDK 11.0.100、16 論理プロセッサ
 
+## v1.5.0: 正式リリースと MIT ライセンス (2026-12-05)
+
+v1.5.0 の正式版です。機能は v1.5.0-rc.2.1 と同じで、NuGet パッケージは `1.5.0`、VSIX は `1.5.0.1000` です。FAML を MIT ライセンス (GitHub のテンプレート、`Copyright (c) 2026 rk0exn`) で公開し、ライセンスの情報を配布物に含めました。
+
+| 配布物 | ライセンスの情報 |
+| --- | --- |
+| NuGet パッケージ | `<license type="expression">MIT</license>`、`LICENSE`、`THIRD-PARTY-NOTICES.md`、`THIRD-PARTY-NOTICES.dotnet.txt` |
+| VSIX | マニフェストの `License` (`LICENSE.txt`。インストール時に表示)、`MoreInfo` (リポジトリ) |
+| QuickLook プラグイン | `LICENSE` |
+| コマンドライン ツール、ドキュメント | `LICENSE`、`THIRD-PARTY-NOTICES.md`、`THIRD-PARTY-NOTICES.dotnet.txt` |
+
+依存関係のライセンスは、復元したすべての NuGet パッケージの nuspec と通知ファイルで確認しました。配布物に含まれるサードパーティのコンポーネントは、ツールが使う .NET のライブラリー (12 個。dotnet/runtime と dotnet/maintenance-packages、MIT) と、.NET Framework 4.8 版の実行ファイルに組み込まれる PolySharp の生成コード (MIT) だけで、その通知を `THIRD-PARTY-NOTICES.md` に記載しました。MIT 以外のライセンス (Microsoft Visual Studio Add-ons and Extensions、`Microsoft.VSSDK.BuildTools` が含むツールの通知にある Apache-2.0 / MPL-2.0、Visual Studio の依存パッケージの通知にある BSD-3-Clause など) は Visual Studio 拡張機能のビルド時の参照だけにあり、配布物には含まれません。ただし VSIX に Visual Studio SDK のコンテンツ ファイル (`Microsoft.VisualStudio.Shell.Styles` の `NativeMethods.txt`) が入っていたため、取り除きました (`ExcludeAssets="runtime;contentFiles"`)。GitHub Actions は VSIX が FAML 自身のファイルだけを含むこと、`tests/Faml.PackageChecks` はパッケージのライセンスと、ツールのすべてのサードパーティのアセンブリが `THIRD-PARTY-NOTICES.md` に記載されていることを確認します。
+
+v1.5.0-beta.1 の NuGet パッケージもバージョンが `1.5.0` でした。beta.1 のパッケージを使用したことがある環境では、NuGet のキャッシュ (`%USERPROFILE%\.nuget\packages\wpfextension.famlframework\1.5.0`) を削除してから正式版を復元してください (キャッシュにある同じバージョンのパッケージが優先されるため)。
+
 ## v1.5.0-rc.2.1: 作成者 (2026-12-05)
 
 配布物の作成者を `rk0exn` に統一しました。NuGet パッケージの `authors` (従来はパッケージ ID)、全アセンブリの会社名 (従来はアセンブリ名) と著作権 (`Copyright (c) 2026 rk0exn`、従来は空)、VSIX の発行者 (従来は `FAML`) が対象で、`Directory.Build.props` で一括して設定します。機能は v1.5.0-rc.2 と同じです。バージョンの枝番 (`rc.N.M`) に対応するため、VSIX のバージョンを `rc.N.M` → `1.5.0.(100+10N+M)` としました (rc.2.1 は `1.5.0.121`。配布済みの rc.2 の `1.5.0.102` より大きく、正式版の `1.5.0.1000` より小さい)。NuGet パッケージは `1.5.0-rc.2.1` です。

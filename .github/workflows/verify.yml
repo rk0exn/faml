@@ -128,9 +128,20 @@ jobs:
           if (-not (Test-Path "$out/nuget/WPFExtension.FAMLFramework.$version.nupkg")) { throw "WPFExtension.FAMLFramework.$version.nupkg was not produced." }
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           $zip = [IO.Compression.ZipFile]::OpenRead((Resolve-Path "$out/vsix/Faml.VisualStudio.vsix"))
-          $manifest = [IO.StreamReader]::new(($zip.Entries | Where-Object FullName -eq 'extension.vsixmanifest').Open()).ReadToEnd(); $zip.Dispose()
+          $manifest = [IO.StreamReader]::new(($zip.Entries | Where-Object FullName -eq 'extension.vsixmanifest').Open()).ReadToEnd()
+          # Only FAML's own files: nothing of the Visual Studio SDK is redistributed (THIRD-PARTY-NOTICES.md).
+          $foreign = $zip.Entries.FullName | Where-Object { $_ -notmatch '^(extension\.vsixmanifest|manifest\.json|catalog\.json|\[Content_Types\]\.xml|LICENSE\.txt|Faml\.VisualStudio\.(dll|pkgdef)|Faml\.pkgdef|en-US/Extension\.vsixlangpack|Resources/faml-icon-\d+\.png|Packages/WPFExtension\.FAMLFramework\.[^/]+\.nupkg|ProjectTemplates/.+)$' }
+          if ($foreign) { throw "Unexpected files in the VSIX: $($foreign -join ', ')" }
+          $vsixLicense = $zip.Entries | Where-Object FullName -eq 'LICENSE.txt'
+          $vsixLicenseText = if ($vsixLicense) { [IO.StreamReader]::new($vsixLicense.Open()).ReadToEnd() }
+          $zip.Dispose()
           if ($manifest -notmatch "Version=`"$([regex]::Escape($vsixVersion))`"") { throw "The VSIX is not version $vsixVersion." }
           if ($manifest -notmatch 'Publisher="rk0exn"') { throw 'The VSIX publisher is not rk0exn.' }
+          # The license (MIT): LICENSE.txt in the VSIX, named by the manifest, and LICENSE in the package.
+          if ($manifest -notmatch '<License>LICENSE.txt</License>' -or $vsixLicenseText -ne (Get-Content LICENSE -Raw)) { throw 'The VSIX does not carry the MIT LICENSE.' }
+          $nupkg = [IO.Compression.ZipFile]::OpenRead((Resolve-Path "$out/nuget/WPFExtension.FAMLFramework.$version.nupkg"))
+          $nupkgHasLicense = [bool]($nupkg.Entries | Where-Object FullName -eq 'LICENSE'); $nupkg.Dispose()
+          if (-not $nupkgHasLicense) { throw 'The NuGet package does not carry LICENSE.' }
           Get-ChildItem $out -Recurse -File | ForEach-Object { '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.FullName.Substring($out.Length + 1).Replace('\', '/') } |
             Set-Content "$out/SHA256SUMS.txt" -Encoding utf8
           "### FAML $version (VSIX $vsixVersion)`n" + '```' + "`n" + (Get-Content "$out/SHA256SUMS.txt" -Raw) + '```' | Add-Content $env:GITHUB_STEP_SUMMARY -Encoding utf8

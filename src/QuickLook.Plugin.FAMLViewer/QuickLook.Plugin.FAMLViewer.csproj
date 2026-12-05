@@ -40,7 +40,7 @@
     <Error Condition="'$(QuickLookDir)' == '' or !Exists('$(QuickLookDir)QuickLook.Common.dll')" Text="QuickLook 4.5.0 or later was not found. Install QuickLook or set QuickLookDir to the folder that contains QuickLook.Common.dll." />
   </Target>
 
-  <!-- QuickLook.Plugin.Metadata.config (version from the FAML release) and the .qlplugin package. -->
+  <!-- QuickLook.Plugin.Metadata.config (version from the FAML release) and the .qlplugin package (with LICENSE, MIT). -->
   <Target Name="_QuickLookPluginPackage" AfterTargets="Build">
     <PropertyGroup>
       <_QlMetadata>$(OutDir)QuickLook.Plugin.Metadata.config</_QlMetadata>
@@ -48,7 +48,7 @@
     </PropertyGroup>
     <WriteLinesToFile File="$(_QlMetadata)" Overwrite="true" Encoding="utf-8" Lines="&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;;&lt;Metadata&gt;;  &lt;Namespace&gt;QuickLook.Plugin.FAMLViewer&lt;/Namespace&gt;;  &lt;Version&gt;$(Version)&lt;/Version&gt;;  &lt;Description&gt;FAML (.faml) ビューアー: 安全な UI プレビュー、構文強調表示付きの FAML / XAML ソース。QuickLook 4.5.0 以降が必要です。 / FAML (.faml) viewer: safe UI preview, FAML / XAML source with syntax highlighting. Requires QuickLook 4.5.0 or later.&lt;/Description&gt;;&lt;/Metadata&gt;" />
     <RemoveDir Directories="$(_QlStage)" />
-    <Copy SourceFiles="$(OutDir)$(AssemblyName).dll;$(_QlMetadata)" DestinationFolder="$(_QlStage)" />
+    <Copy SourceFiles="$(OutDir)$(AssemblyName).dll;$(_QlMetadata);$(MSBuildThisFileDirectory)..\..\LICENSE" DestinationFolder="$(_QlStage)" />
     <Delete Files="$(QuickLookPluginPackage)" />
     <ZipDirectory SourceDirectory="$(_QlStage)" DestinationFile="$(QuickLookPluginPackage)" Overwrite="true" />
     <Message Importance="high" Text="QuickLook plugin: $(QuickLookPluginPackage)" />

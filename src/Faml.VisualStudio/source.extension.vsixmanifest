@@ -4,6 +4,8 @@
     <Identity Id="Faml.VisualStudio.7b9b500a-3c73-45a8-b575-12a2cb706d06" Version="|%CurrentProject%;FamlGetVsixVersion|" Language="ja-JP" Publisher="rk0exn" />
     <DisplayName>FAML Tools</DisplayName>
     <Description xml:space="preserve">WPF 用の FAML エディター: FAML の構文の色分けと診断、Visual Studio の XAML デザイナーでのライブ プレビュー (FAML は内部で XAML に変換されます)、.faml ファイルでの WPF IntelliSense、FAML WPF プロジェクト テンプレート。英語の Visual Studio では英語で表示されます。</Description>
+    <MoreInfo>https://github.com/rk0exn/faml</MoreInfo>
+    <License>LICENSE.txt</License>
     <Icon>Resources\faml-icon-128.png</Icon>
     <PreviewImage>Resources\faml-icon-256.png</PreviewImage>
     <Tags>FAML;XAML;WPF;designer;IntelliSense</Tags>

@@ -37,6 +37,17 @@ Expand-Archive (Join-Path $feed "WPFExtension.FAMLFramework.$version.nupkg") $ex
 $foreign = Get-ChildItem $expanded -Recurse -Include 'WPFExtension.FAMLFramework.dll', 'Faml.Compiler.dll', 'Faml.Compiler.exe', 'Faml.Generator.dll', 'x2fmigrate.dll', 'x2fmigrate.exe' |
     Where-Object { $_.VersionInfo.CompanyName -ne 'rk0exn' -or $_.VersionInfo.LegalCopyright -notmatch 'rk0exn' }
 if ($foreign) { throw "Package ${version}: assemblies without the author rk0exn: $(($foreign | ForEach-Object { $_.FullName.Substring($expanded.Length + 1) }) -join ', ')" }
+# The license: MIT, declared in the nuspec and carried as LICENSE (the repository's file, unchanged).
+if ($nuspec -notmatch '<license type="expression">MIT</license>') { throw "Package ${version}: the license is not MIT." }
+$packedLicense = Join-Path $expanded 'LICENSE'
+if (-not (Test-Path -LiteralPath $packedLicense) -or (Get-FileHash $packedLicense).Hash -ne (Get-FileHash (Join-Path $root 'LICENSE')).Hash) { throw "Package ${version}: LICENSE is missing or differs from the repository's." }
+# The third-party notices of the redistributed tool dependencies (THIRD-PARTY-NOTICES.md lists every one of them).
+$missingNotices = 'THIRD-PARTY-NOTICES.md', 'THIRD-PARTY-NOTICES.dotnet.txt' | Where-Object { $entries -notcontains $_ }
+if ($missingNotices) { throw "Package ${version}: missing $($missingNotices -join ', ')." }
+$notices = Get-Content (Join-Path $root 'THIRD-PARTY-NOTICES.md') -Raw
+$unlisted = $entries | Where-Object { $_ -like 'tools/*.dll' } | ForEach-Object { [IO.Path]::GetFileNameWithoutExtension($_) } | Sort-Object -Unique |
+    Where-Object { $_ -notin 'Faml.Compiler', 'Faml.Generator', 'x2fmigrate' -and -not $notices.Contains($_) }
+if ($unlisted) { throw "Package ${version}: third-party assemblies not in THIRD-PARTY-NOTICES.md: $($unlisted -join ', ')" }
 foreach ($n in '10', '11') {
     $hasLib = [bool]($entries -like "lib/net$n.0-windows*/WPFExtension.FAMLFramework.dll")
     $missing = @('Faml.Compiler.dll', 'Faml.Generator.dll', 'x2fmigrate.dll', 'x2fmigrate.runtimeconfig.json', 'System.Reflection.MetadataLoadContext.dll') | Where-Object { $entries -notcontains "tools/net$n.0/$_" }

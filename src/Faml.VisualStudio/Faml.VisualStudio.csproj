@@ -4,7 +4,7 @@
     language service (preview and IntelliSense), adds "Convert to XAML-compatible syntax", and ships
     WPF project templates together with the FAML NuGet packages they reference.
     Build with Visual Studio MSBuild:  msbuild src/Faml.VisualStudio/Faml.VisualStudio.csproj -restore -p:Configuration=Release
-    The VSIX version is FamlVsixVersion (Directory.Build.props: 1.5.0.121 for 1.5.0-rc.2.1); it bundles the WPFExtension.FAMLFramework package of
+    The VSIX version is FamlVsixVersion (Directory.Build.props: 1.5.0.1000 for 1.5.0); it bundles the WPFExtension.FAMLFramework package of
     that version. The template's target framework (net10.0-windows or net11.0-windows) is chosen in the template wizard.
   -->
   <PropertyGroup>
@@ -33,7 +33,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.VisualStudio.SDK" Version="18.12.1606" ExcludeAssets="runtime" />
+    <!-- Visual Studio provides the SDK assemblies. Its content files (NativeMethods.txt of Microsoft.VisualStudio.Shell.Styles)
+         would otherwise land in the VSIX: nothing of the Visual Studio SDK is redistributed (THIRD-PARTY-NOTICES.md). -->
+    <PackageReference Include="Microsoft.VisualStudio.SDK" Version="18.12.1606" ExcludeAssets="runtime;contentFiles" />
     <PackageReference Include="Microsoft.VisualStudio.TemplateWizardInterface" Version="17.10.40170" ExcludeAssets="runtime" />
     <PackageReference Include="Microsoft.VSSDK.BuildTools" Version="18.12.1606" PrivateAssets="all" />
     <!-- Reads the project's reference assemblies as metadata (IntelliSense and diagnostics); Visual Studio ships it. -->
@@ -82,7 +84,11 @@
     <RemoveDir Directories="$(FamlTemplateStaging)" />
     <MakeDir Directories="$(FamlTemplateStaging)" />
     <ZipDirectory SourceDirectory="%(_FamlTemplateDir.Identity)" DestinationFile="$(FamlTemplateStaging)%(_FamlTemplateDir.Filename).zip" Overwrite="true" />
+    <!-- The license (MIT) as LICENSE.txt, which the manifest's License shows when the extension is installed (the VSIX
+         takes an item's own file name, so the repository's LICENSE is copied under that name; Link puts it at the root). -->
+    <Copy SourceFiles="$(FamlRepositoryRoot)\LICENSE" DestinationFiles="$(BaseIntermediateOutputPath)faml\license\LICENSE.txt" />
     <ItemGroup>
+      <Content Include="$(BaseIntermediateOutputPath)faml\license\LICENSE.txt" Link="LICENSE.txt" IncludeInVSIX="true" />
       <Content Include="$(FamlTemplateStaging)*.zip" IncludeInVSIX="true" VSIXSubPath="ProjectTemplates" />
       <Content Include="$(FamlPackageStaging)*.nupkg" IncludeInVSIX="true" VSIXSubPath="Packages" />
     </ItemGroup>
