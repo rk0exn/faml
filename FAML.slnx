@@ -44,10 +44,6 @@
     <Project Path="tests/Faml.CSharp73Checks/Faml.CSharp73Checks.csproj" />
     <Project Path="tests/Faml.FSharpBuilderChecks/Faml.FSharpBuilderChecks.fsproj" />
     <Project Path="tests/Faml.ModernWpfChecks/Faml.ModernWpfChecks.csproj" />
-    <Project Path="tests/Faml.Net481Checks/Faml.Net481Checks.csproj" />
-    <Project Path="tests/Faml.Net48Checks/Faml.Net48Checks.csproj" />
-    <Project Path="tests/Faml.NxConsoleChecks/Faml.NxConsoleChecks.csproj" />
-    <Project Path="tests/Faml.NxConsoleXamlChecks/Faml.NxConsoleXamlChecks.csproj" />
     <Project Path="tests/Faml.RuntimeChecks/Faml.RuntimeChecks.csproj" />
     <!-- Must fail with FAML001 (tests/run-all.ps1 checks the diagnostic): not part of a solution build. -->
     <Project Path="tests/Faml.SourceGeneratorDiagnostics/Faml.SourceGeneratorDiagnostics.csproj">

@@ -216,28 +216,25 @@ src/x2fmigrate/bin/Release/net10.0/x2fmigrate.exe C:\path\App.csproj --output C:
 
 GitHub Actions ([`.github/workflows/verify.yml`](.github/workflows/verify.yml)) が、`main` への push、プル リクエスト、`v*` タグ、手動実行のたびに、Windows Server 2025 (Visual Studio 2026) のランナーで次を実行します。
 
-- **Regression checks:** `tests/run-all.ps1 -ExcludeNxConsole` の検証 (パッケージの検証を含む)。結果はジョブの概要に表として表示し、各検証の出力は成果物 `check-logs` に保存します。NxConsole のソースを使う 5 項目 (C# 7.3、NxConsole ×2、.NET Framework 4.8 / 4.8.1) は実行しません。QuickLook の検証は、ランナーに QuickLook がないため実行を省略します。
+- **Regression checks:** `tests/run-all.ps1` の全検証 (パッケージの検証を含む)。結果はジョブの概要に表として表示し、各検証の出力は成果物 `check-logs` に保存します。QuickLook の検証は、ランナーに QuickLook がないため実行を省略します。
 - **Build deliverables:** NuGet パッケージ、VSIX、コマンドライン ツールをビルドし、バージョン (`FamlPackageVersion`、`FamlVsixVersion`) を確認して、SHA-256 とともに成果物 `faml-<バージョン>` として保存します。リリースは作成しません。
 
 ローカルでは次のとおり実行します。
 
-- `pwsh -NoProfile -File tests/run-all.ps1` (以下の検証を一括実行。`-SkipPackageCheck` でパッケージの検証を、`-ExcludeNxConsole` で NxConsole のソースを使う検証を省略)
+- `pwsh -NoProfile -File tests/run-all.ps1` (以下の検証を一括実行。`-SkipPackageCheck` でパッケージの検証を省略)
 - `pwsh -NoProfile -File tests/Faml.PackageChecks/check.ps1` (パッケージ、テンプレートのプロジェクト、通常の WPF プロジェクトを、.NET 10 SDK と .NET 11 SDK のそれぞれだけでビルドして実行)
 - `dotnet build tests/Faml.XamlUpgradeChecks -c Release` の後に `bin/Release/<TFM>/XamlUpgradeChecks.exe` (通常の WPF の XAML の自動アップグレード。.NET と .NET Framework 4.8.1)
 - `dotnet run --project tests/Faml.RuntimeChecks/Faml.RuntimeChecks.csproj -c Release`
 - `pwsh -NoProfile -File tests/Faml.CompilerChecks/check.ps1`
 - `dotnet run --project tests/Faml.FSharpBuilderChecks/Faml.FSharpBuilderChecks.fsproj -c Release`
 - `dotnet run --project tests/Faml.WpfLiteralChecks/Faml.WpfLiteralChecks.csproj -c Release`
-- `dotnet run --project tests/Faml.CSharp73Checks/Faml.CSharp73Checks.csproj -c Release` (NxConsole の 3 ファイルから生成した C# の 7.3 構文)
+- `dotnet run --project tests/Faml.CSharp73Checks/Faml.CSharp73Checks.csproj -c Release` (TaskManager とランタイム検証の FAML から生成した C# の 7.3 構文。.NET Framework のプロジェクトの既定の言語バージョン)
 - `dotnet run --project tests/Faml.ModernWpfChecks -c Release` (ModernWpfUI。同一のマークアップの XAML 版と結果を比較)
 - `dotnet run --project tests/Faml.WebView2Checks -c Release` (WebView2 と WebView2CompositionControl。ウィンドウを短時間表示)
 - `pwsh -NoProfile -File tests/x2fmigrate/check.ps1`
 - `dotnet run --project tests/Faml.XamlSyntaxChecks -c Release` (XAML 互換構文への変換とテンプレート)
-- [.NET Framework 4.8 WPF の検証](tests/Faml.Net48Checks/README.md)
-- [.NET Framework 4.8.1 WPF の検証](tests/Faml.Net481Checks/README.md)
 - [Visual Studio 拡張機能の検証](src/Faml.VisualStudio/README.md)
-- [NxConsole の元の XAML と FAML の比較](tests/Faml.NxConsoleChecks/README.md)
 - [小規模 WPF ツリーの性能測定](tests/Faml.Benchmark/README.md)
 
-NxConsole の元プロジェクトは .NET Framework 4.8.1 です。NxConsole の比較は元のソースをリンクした別の .NET 10／11 プロジェクトで、4.8.1 の検証は同じソースをリンクした別の `net481` プロジェクトで行っており、元のプロジェクトは変更しません。NxConsole のソースはこのリポジトリに含まれません。既定の場所 (`S:\source\NxConsole`) 以外にある場合は、環境変数またはプロパティ `NxConsoleSourceDir` で指定してください。見つからない場合、`tests/run-all.ps1` は NxConsole を使う検証 (C# 7.3、NxConsole、.NET Framework 4.8 / 4.8.1) を SKIP と表示して続行します。通常のテストは非表示のオブジェクトを確認し、起動テストのみウィンドウを短時間表示します。
+.NET Framework 4.8 / 4.8.1 の WPF は、XAML の自動アップグレードの検証 (`net481`、`net48`)、TaskManager (`net481`)、パッケージの検証 (`net48`、`net481`、Visual Studio の MSBuild による旧形式のプロジェクト) で確認しています。通常のテストは非表示のオブジェクトを確認し、起動テストのみウィンドウを短時間表示します。
 

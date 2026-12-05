@@ -22,7 +22,7 @@ src/x2fmigrate/bin/Release/net10.0/x2fmigrate.exe C:/path/App.csproj --output C:
 旧形式の .NET Framework 4.8 または 4.8.1 WPF プロジェクトでは、必要に応じて既存の構成とプラットフォームを指定します。
 
 ```powershell
-x2fmigrate.exe C:/path/NxConsole.csproj --output C:/path/NxConsole-faml --configuration Debug_N481 --platform x64
+x2fmigrate.exe C:/path/LegacyApp.csproj --output C:/path/LegacyApp-faml --configuration Release --platform x64
 ```
 
 ## 表示言語

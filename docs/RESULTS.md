@@ -1,6 +1,10 @@
 # FAML 成果報告
 
-最終更新: 2026-12-04 / 検証環境: Windows 11 Pro (10.0.26300)、.NET SDK 11.0.100、16 論理プロセッサ
+最終更新: 2026-12-05 / 検証環境: Windows 11 Pro (10.0.26300)、.NET SDK 11.0.100、16 論理プロセッサ
+
+## NxConsole に依存する検証の撤去 (2026-12-05)
+
+リポジトリにない NxConsole のソースを使う検証 (`Faml.NxConsoleChecks`、`Faml.NxConsoleXamlChecks`、`Faml.Net48Checks`、`Faml.Net481Checks`) を撤去しました。どの環境でも同じ検証を実行できるよう、`tests/run-all.ps1` と GitHub Actions はリポジトリ内の入力だけを使います。`Faml.CSharp73Checks` は、TaskManager とランタイム検証の FAML (5 ファイル) から生成した C# を C# 7.3 で検証するように変更しました。.NET Framework 4.8 / 4.8.1 の WPF は、XAML の自動アップグレードの検証 (`net481`、`net48`)、TaskManager (`net481`)、パッケージの検証 (`net48`、`net481`、旧形式のプロジェクト) で引き続き確認しています。以下の各節の NxConsole による検証結果は、実施時点の記録です。
 
 ## v1.5.0-beta.2 (開発中)
 
@@ -83,7 +87,7 @@ v1.4.0 は共通版 (NGlobal) のみを配布します。
 
 `WPFExtension.FAMLFramework` に `net48` アセットを追加しました。生成 C# は C# 7.3 と互換で、SDK 形式と旧形式の .NET Framework 4.8 WPF プロジェクトを、ターゲット フレームワークや `LangVersion` を変更せずに移行できます。SDK 形式の Source Generator と、Visual Studio MSBuild による `.g.cs` フォールバックの両方を検証しています。
 
-`tests/Faml.Net48Checks` では、NxConsole の実際の XAML と C# を .NET Framework 4.8 の参照アセンブリに対してコンパイルし、Binding、リソース、テンプレート、イベントとアプリ起動を確認しました。独立した NuGet 利用プロジェクトでも、既定の C# 7.3 でビルドと起動を確認しています。実行に使用したマシンには .NET Framework 4.8.1 系がインストールされているため、**4.8 のみの環境での実行は未検証**です。詳細は [検証手順](../tests/Faml.Net48Checks/README.md) を参照してください。
+`tests/Faml.Net48Checks` では、NxConsole の実際の XAML と C# を .NET Framework 4.8 の参照アセンブリに対してコンパイルし、Binding、リソース、テンプレート、イベントとアプリ起動を確認しました。独立した NuGet 利用プロジェクトでも、既定の C# 7.3 でビルドと起動を確認しています。実行に使用したマシンには .NET Framework 4.8.1 系がインストールされているため、**4.8 のみの環境での実行は未検証**です。この検証は 2026-12-05 に撤去しました (冒頭の節を参照)。
 
 `tests/Faml.XamlSyntaxChecks` は、意図的に不正な診断用 FAML ファイルを正常入力として扱って失敗していたため、期待される診断を検証するよう修正しました。
 

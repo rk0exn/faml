@@ -7,10 +7,14 @@ internal static class Program
 {
     static int Main()
     {
+        // .NET Framework projects compile with C# 7.3 by default: the generated C# must not need a newer language version.
         var options = new CSharpParseOptions(LanguageVersion.CSharp7_3);
-        foreach (var name in new[] { "App.xaml", "MainWindow.xaml", "VersionInfoDlg.xaml" })
+        var inputs = Path.Combine(AppContext.BaseDirectory, "Inputs");
+        var paths = Directory.GetFiles(inputs, "*.faml", SearchOption.AllDirectories).OrderBy(p => p, StringComparer.Ordinal).ToArray();
+        if (paths.Length == 0) { Console.Error.WriteLine("No inputs in " + inputs); return 1; }
+        foreach (var path in paths)
         {
-            var path = Path.Combine(AppContext.BaseDirectory, "Inputs", name);
+            var name = Path.GetRelativePath(inputs, path);
             var generated = new WpfCompiler(FamlTestTypes.Wpf).Compile(File.ReadAllText(path));
             var errors = CSharpSyntaxTree.ParseText(generated, options, name + ".g.cs")
                 .GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToArray();

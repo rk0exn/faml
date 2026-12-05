@@ -216,27 +216,24 @@ Unlike the automatic upgrade at build time, this creates `.faml` sources. It lea
 
 GitHub Actions ([`.github/workflows/verify.yml`](.github/workflows/verify.yml)) runs the following on a Windows Server 2025 (Visual Studio 2026) runner for every push to `main`, pull request, `v*` tag and manual run.
 
-- **Regression checks:** the checks of `tests/run-all.ps1 -ExcludeNxConsole` (including the package checks). The results are shown as a table in the job summary, and each check's output is saved in the `check-logs` artifact. The 5 checks that use the NxConsole sources (C# 7.3, NxConsole ×2, .NET Framework 4.8 / 4.8.1) are not run. The QuickLook check skips itself, because the runner does not have QuickLook.
+- **Regression checks:** all checks of `tests/run-all.ps1` (including the package checks). The results are shown as a table in the job summary, and each check's output is saved in the `check-logs` artifact. The QuickLook check skips itself, because the runner does not have QuickLook.
 - **Build deliverables:** builds the NuGet package, the VSIX and the command-line tools, checks the versions (`FamlPackageVersion`, `FamlVsixVersion`), and saves them with their SHA-256 hashes as the `faml-<version>` artifact. No release is created.
 
 To run them locally:
 
-- `pwsh -NoProfile -File tests/run-all.ps1` (runs the checks below in one go; `-SkipPackageCheck` skips the package checks, `-ExcludeNxConsole` the checks that use the NxConsole sources)
+- `pwsh -NoProfile -File tests/run-all.ps1` (runs the checks below in one go; `-SkipPackageCheck` skips the package checks)
 - `pwsh -NoProfile -File tests/Faml.PackageChecks/check.ps1` (builds and runs the package, the template project and a regular WPF project with the .NET 10 SDK only and with the .NET 11 SDK only)
 - `dotnet build tests/Faml.XamlUpgradeChecks -c Release`, then `bin/Release/<TFM>/XamlUpgradeChecks.exe` (automatic XAML upgrade of a regular WPF project; .NET and .NET Framework 4.8.1)
 - `dotnet run --project tests/Faml.RuntimeChecks/Faml.RuntimeChecks.csproj -c Release`
 - `pwsh -NoProfile -File tests/Faml.CompilerChecks/check.ps1`
 - `dotnet run --project tests/Faml.FSharpBuilderChecks/Faml.FSharpBuilderChecks.fsproj -c Release`
 - `dotnet run --project tests/Faml.WpfLiteralChecks/Faml.WpfLiteralChecks.csproj -c Release`
-- `dotnet run --project tests/Faml.CSharp73Checks/Faml.CSharp73Checks.csproj -c Release` (C# 7.3 syntax of the C# generated from three NxConsole files)
+- `dotnet run --project tests/Faml.CSharp73Checks/Faml.CSharp73Checks.csproj -c Release` (C# 7.3 syntax of the C# generated from the TaskManager and runtime-check FAML files; the default language version of .NET Framework projects)
 - `dotnet run --project tests/Faml.ModernWpfChecks -c Release` (ModernWpfUI; compares the results with a XAML build of the same markup)
 - `dotnet run --project tests/Faml.WebView2Checks -c Release` (WebView2 and WebView2CompositionControl; shows a window briefly)
 - `pwsh -NoProfile -File tests/x2fmigrate/check.ps1`
 - `dotnet run --project tests/Faml.XamlSyntaxChecks -c Release` (conversion to XAML-compatible syntax, and templates)
-- [.NET Framework 4.8 WPF checks](tests/Faml.Net48Checks/README.md)
-- [.NET Framework 4.8.1 WPF checks](tests/Faml.Net481Checks/README.md)
 - [Visual Studio extension checks](src/Faml.VisualStudio/README.en.md)
-- [Comparison of NxConsole's original XAML and FAML](tests/Faml.NxConsoleChecks/README.md)
 - [Performance measurement of a small WPF tree](tests/Faml.Benchmark/README.md)
 
-The original NxConsole project targets .NET Framework 4.8.1. The NxConsole comparison uses a separate .NET 10/11 project that links the original sources, and the 4.8.1 checks use a separate `net481` project that links the same sources; the original project is not modified. The NxConsole sources are not included in this repository. If they are not in the default location (`S:\source\NxConsole`), set the environment variable or property `NxConsoleSourceDir`. If they are not found, `tests/run-all.ps1` reports the checks that use NxConsole (C# 7.3, NxConsole, .NET Framework 4.8 / 4.8.1) as SKIP and continues. Regular tests check hidden objects; only the startup tests show a window briefly.
+WPF on .NET Framework 4.8 / 4.8.1 is checked by the automatic XAML upgrade checks (`net481`, `net48`), TaskManager (`net481`) and the package checks (`net48`, `net481`, and an old-style project built with Visual Studio MSBuild). Regular tests check hidden objects; only the startup tests show a window briefly.

@@ -22,7 +22,7 @@ The automatic XAML upgrade at build time (regular WPF projects that reference `W
 For old-style .NET Framework 4.8 or 4.8.1 WPF projects, specify the existing configuration and platform if needed.
 
 ```powershell
-x2fmigrate.exe C:/path/NxConsole.csproj --output C:/path/NxConsole-faml --configuration Debug_N481 --platform x64
+x2fmigrate.exe C:/path/LegacyApp.csproj --output C:/path/LegacyApp-faml --configuration Release --platform x64
 ```
 
 ## Display language
