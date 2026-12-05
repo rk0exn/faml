@@ -1,0 +1,63 @@
+<Window @xmlns "http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        @xmlns:x "http://schemas.microsoft.com/winfx/2006/xaml"
+        @xmlns:local "clr-namespace:Faml.FSharpChecks"
+        @xmlns:sys "clr-namespace:System;assembly=mscorlib"
+        @xmlns:mc "http://schemas.openxmlformats.org/markup-compatibility/2006"
+        @xmlns:faml "urn:faml"
+        mc:Ignorable="faml"
+        x:Class="Faml.FSharpChecks.MainWindow" Title="F# FAML" Width="420.5" Height="300" Loaded="OnLoaded">
+  <Window.Resources>
+    <local:UpperConverter x:Key="Upper" />
+    <SolidColorBrush x:Key="Accent" Color="#FF102030" />
+    <sys:Double x:Key="Gap">6</sys:Double>
+    <Style x:Key="ActionStyle" TargetType="Button">
+      <Setter Property="Background" Value="{StaticResource Accent}" />
+      <Setter Property="Margin" Value="2,4" />
+      <EventSetter Event="MouseEnter" Handler="OnEnter" />
+    </Style>
+    <ControlTemplate x:Key="Frame" TargetType="ContentControl">
+      <Border x:Name="Outer" BorderThickness="1" BorderBrush="{TemplateBinding Foreground}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="12" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <ContentPresenter Grid.Column="1" />
+        </Grid>
+      </Border>
+      <ControlTemplate.Triggers>
+        <Trigger Property="IsEnabled" Value="False">
+          <Setter TargetName="Outer" Property="Opacity" Value="0.5" />
+        </Trigger>
+      </ControlTemplate.Triggers>
+    </ControlTemplate>
+    <DataTemplate x:Key="Item">
+      <TextBlock Text="{Binding Converter={StaticResource Upper}}" />
+    </DataTemplate>
+  </Window.Resources>
+  <DockPanel>
+    <local:Header x:Name="Top" DockPanel.Dock="Top" />
+    <StackPanel x:Name="Panel">
+      <TextBlock x:Name="Message" Text="Hello, @@F#" FontWeight="Bold" Margin="{Binding Source={StaticResource Gap}, Converter={x:Null}}" />
+      <TextBlock x:Name="Bound" Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}, StringFormat='[{0}]'}" />
+      <TextBlock x:Name="Inline">Text <Bold>bold</Bold> tail</TextBlock>
+      <Button x:Name="Action" Content="OK" Style="{StaticResource ActionStyle}" Click="OnClick" />
+      <Button x:Name="Second" Content="Second" Click="OnClick" />
+      <ContentControl x:Name="Framed" Template="{StaticResource Frame}" Content="framed" Foreground="Red" IsEnabled="False" />
+      <ItemsControl x:Name="Items" ItemTemplate="{StaticResource Item}" />
+      <TextBox x:Name="Echo" Text="{Binding Text, ElementName=Message, Mode=OneWay}" />
+      <local:Badge x:Name="Badge" Level="3" Caption="new" Background="{DynamicResource Accent}" />
+      <Grid x:Name="Layout">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="2*" />
+        </Grid.ColumnDefinitions>
+        <TextBlock x:Name="Static" Grid.Column="1" Text="{x:Static sys:Environment.NewLine}" />
+      </Grid>
+      <ContentControl x:Name="Later">
+        <TextBlock faml:Defer="True" x:Name="Deferred" Text="later" />
+      </ContentControl>
+      <Border x:Name="Typed" Tag="{x:Type local:Badge}" HorizontalAlignment="Left" Visibility="Visible" />
+    </StackPanel>
+  </DockPanel>
+</Window>

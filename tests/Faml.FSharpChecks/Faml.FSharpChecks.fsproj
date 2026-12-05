@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    F# FAML checks: an F# WPF application whose markup is compiled to F# (FamlBackend wpf-fsharp, the default for F#
+    projects). It covers the FAML features of the C# backend (resources, styles, templates and their triggers, bindings,
+    events, x:Name, attached properties, text and inline content, faml:Defer, faml:Async, types of this project) and
+    compiles the markup of the C# runtime checks (linked) to compare the results.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>$(FamlToolTargetFramework)-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <FamlCompilerPath>$(MSBuildThisFileDirectory)..\..\src\Faml.Compiler\bin\$(Configuration)\$(FamlToolTargetFramework)\Faml.Compiler.dll</FamlCompilerPath>
+    <!-- The markup is listed below, in the order the generated files need (Header before MainWindow). -->
+    <EnableDefaultFamlItems>false</EnableDefaultFamlItems>
+  </PropertyGroup>
+  <Import Project="../../buildTransitive/WPFExtension.FAMLFramework.props" />
+  <ItemGroup>
+    <Faml Include="../Faml.RuntimeChecks/ChromeWindow.faml" Link="RuntimeChecks/ChromeWindow.faml" />
+    <Faml Include="../Faml.RuntimeChecks/ResourcesWindow.faml" Link="RuntimeChecks/ResourcesWindow.faml" />
+    <Faml Include="Header.faml" />
+    <Faml Include="MainWindow.faml" />
+    <Faml Include="App.faml" />
+    <!-- The TaskManager sample (compiled only): one F# code-behind file (CodeBehind) for both windows. -->
+    <Faml Include="../../samples/Faml.TaskManager/TaskManager.Faml/App.faml" Link="TaskManager/App.faml" />
+    <Faml Include="../../samples/Faml.TaskManager/TaskManager.Faml/MessageDialog.faml" Link="TaskManager/MessageDialog.faml" CodeBehind="TaskManager/Views.fs" />
+    <Faml Include="../../samples/Faml.TaskManager/TaskManager.Faml/MainWindow.faml" Link="TaskManager/MainWindow.faml" CodeBehind="TaskManager/Views.fs" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Types of this project used by the markup: before the generated files. -->
+    <Compile Include="Controls.fs" />
+    <Compile Include="MainWindow.faml.fs" />
+    <Compile Include="TaskManager/Views.fs" />
+    <Compile Include="Program.fs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/WPFExtension.FAMLFramework/WPFExtension.FAMLFramework.csproj" />
+    <ProjectReference Include="../../samples/Faml.TaskManager/TaskManager.Core/TaskManager.Core.csproj" />
+  </ItemGroup>
+  <Import Project="../../buildTransitive/WPFExtension.FAMLFramework.targets" />
+</Project>

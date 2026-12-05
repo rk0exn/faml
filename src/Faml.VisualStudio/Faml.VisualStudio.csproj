@@ -4,7 +4,7 @@
     language service (preview and IntelliSense), adds "Convert to XAML-compatible syntax", and ships
     WPF project templates together with the FAML NuGet packages they reference.
     Build with Visual Studio MSBuild:  msbuild src/Faml.VisualStudio/Faml.VisualStudio.csproj -restore -p:Configuration=Release
-    The VSIX version is FamlVsixVersion (Directory.Build.props: 1.5.0.1000 for 1.5.0); it bundles the WPFExtension.FAMLFramework package of
+    The VSIX version is FamlVsixVersion (Directory.Build.props: 1.6.0.1 for 1.6.0-beta.1); it bundles the WPFExtension.FAMLFramework package of
     that version. The template's target framework (net10.0-windows or net11.0-windows) is chosen in the template wizard.
   -->
   <PropertyGroup>
@@ -75,7 +75,7 @@
     <PropertyGroup>
       <_FamlPublicKeyToken>%(_FamlWizardIdentity.PublicKeyToken)</_FamlPublicKeyToken>
     </PropertyGroup>
-    <!-- The vstemplate files reference the wizard as Faml.VisualStudio, Version=1.5.0.0, PublicKeyToken=453115a67706780b. -->
+    <!-- The vstemplate files reference the wizard as Faml.VisualStudio, Version=1.6.0.0, PublicKeyToken=453115a67706780b. -->
     <Error Condition="'$(_FamlPublicKeyToken.ToLowerInvariant())' != '453115a67706780b' or '%(_FamlWizardIdentity.Version)' != '$(FamlReleaseVersion).0'"
            Text="The template wizard identity changed (token '$(_FamlPublicKeyToken)', version '%(_FamlWizardIdentity.Version)'); update the WizardExtension in ProjectTemplates\*\*.vstemplate." />
     <ItemGroup>

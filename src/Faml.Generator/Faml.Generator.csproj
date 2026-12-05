@@ -14,7 +14,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.Common" Version="4.14.0" PrivateAssets="all" />
-    <Compile Include="../Faml.Compiler/*.cs" Exclude="../Faml.Compiler/Program.cs;../Faml.Compiler/ReflectionTypeSystem.cs" Link="Compiler/%(Filename)%(Extension)" />
+    <Compile Include="../Faml.Compiler/*.cs" Exclude="../Faml.Compiler/Program.cs;../Faml.Compiler/ReflectionTypeSystem.cs;../Faml.Compiler/FsharpCompiler.cs;../Faml.Compiler/XamlToFaml.cs" Link="Compiler/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>
 

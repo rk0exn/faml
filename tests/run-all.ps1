@@ -24,7 +24,7 @@ foreach ($configuration in 'Debug', 'Release') {
 }
 
 foreach ($test in 'Faml.XamlSyntaxChecks', 'Faml.RuntimeChecks', 'Faml.WpfLiteralChecks', 'Faml.CSharp73Checks', 'Faml.ModernWpfChecks',
-                  'Faml.WebView2Checks', 'Faml.FSharpBuilderChecks') {
+                  'Faml.WebView2Checks', 'Faml.FSharpChecks') {
     $project = Get-ChildItem (Join-Path $root "tests\$test") -Filter '*.?sproj' | Select-Object -First 1
     Step $test { dotnet run --project $project.FullName -c Release }
 }
@@ -51,6 +51,7 @@ Step 'Faml.XamlUpgradeChecks (ordinary WPF XAML upgraded at build time; .NET, .N
 }
 Step 'Faml.CompilerChecks' { pwsh -NoProfile -File (Join-Path $root 'tests\Faml.CompilerChecks\check.ps1') }
 Step 'x2fmigrate' { pwsh -NoProfile -File (Join-Path $root 'tests\x2fmigrate\check.ps1') }
+Step 'X2CC (XAML to C#: files, and the TaskManager without XAML on .NET and .NET Framework 4.8.1)' { pwsh -NoProfile -File (Join-Path $root 'tests\X2CC\check.ps1') }
 Step 'Faml.SourceGeneratorDiagnostics (must fail with FAML001)' {
     $out = & dotnet build (Join-Path $root 'tests\Faml.SourceGeneratorDiagnostics\Faml.SourceGeneratorDiagnostics.csproj') --nologo 2>&1 | Out-String
     $hit = $out -split "`r?`n" | Where-Object { $_ -match 'Invalid\.faml\(4,4\): error FAML001' } | Select-Object -First 1

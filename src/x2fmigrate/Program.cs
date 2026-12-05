@@ -142,7 +142,7 @@ static class Migrator
             stage = Path.Combine(parent, ".x2fmigrate-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(stage);
             CopyDirectory(source, stage);
-            foreach (var path in paths) File.WriteAllText(Path.Combine(stage, Path.ChangeExtension(path.Relative, ".faml")), XamlUpgrade.ToFaml(File.ReadAllText(Path.Combine(source, path.Relative))), new System.Text.UTF8Encoding(false));
+            foreach (var path in paths) File.WriteAllText(Path.Combine(stage, Path.ChangeExtension(path.Relative, ".faml")), XamlToFaml.ToFaml(File.ReadAllText(Path.Combine(source, path.Relative))), new System.Text.UTF8Encoding(false));
             AddIntegration(doc, paths, framework, props, targets, famlRoot, frameworkTarget, famlDotNet);
             doc.Save(Path.Combine(stage, Path.GetFileName(project)), SaveOptions.DisableFormatting);
             Console.WriteLine(L($"分離したコピーで {paths.Count} 個の FAML ファイルを検証しています...", $"Checking {paths.Count} FAML files in an isolated copy..."));

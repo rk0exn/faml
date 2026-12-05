@@ -65,6 +65,9 @@ abstract class FamlType
     public abstract FamlType? DeclaredStaticProperty(string name);         // public static property: its type
     public abstract IEnumerable<string> DeclaredStaticPropertyNames { get; }
     public abstract FamlMethod? DeclaredStaticMethod(string name, int parameters);
+    // The parameter types of a delegate type's Invoke method (event handler signatures), or null (not a delegate, or not
+    // known to this type system).
+    public virtual IReadOnlyList<FamlType>? DelegateParameters => null;
 
     // C# name: global::Namespace.Outer.Inner, generic arguments included.
     public string CSharp => "global::" + FullName + (GenericArguments.Count == 0 ? "" : "<" + string.Join(", ", GenericArguments.Select(a => a.CSharp)) + ">");

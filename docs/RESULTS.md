@@ -2,6 +2,27 @@
 
 最終更新: 2026-12-05 / 検証環境: Windows 11 Pro (10.0.26300)、.NET SDK 11.0.100、16 論理プロセッサ
 
+## v1.6.0-beta.1: F# の完全対応と X2CC (2026-12-05)
+
+v1.6.0 の最初のプレリリースです (`dev` ブランチ。`main` は安定版のリリースだけ)。NuGet パッケージは `1.6.0-beta.1`、VSIX は `1.6.0.1` です。
+
+**F# の完全対応。** 試作の F# ビルダー (Window と UserControl のルート、少数のプロパティ、パスと Mode だけの Binding) を、C# のバックエンドと同じ範囲の F# のバックエンドに置き換えました。
+
+| 項目 | 内容 |
+| --- | --- |
+| 方式 | C# のバックエンド (WpfCompiler) が生成する C# の文 (既知の小さな部分集合) を F# に変換 (`CSharpToFSharp`)。型の解決、リテラルの変換、すべての FAML の機能が C# と共通になり、F# の出力は C# と同じオブジェクトを構築します。部分集合の外の構文は誤って変換せず、内部エラーにします。 |
+| クラス | F# に partial クラスがないため、`x:Class` の `X` に対して基底クラス `XBase` (コンストラクターが `InitializeComponent` を呼ぶ) を生成し、`x:Name` はフィールド、イベント ハンドラーは抽象メンバー (`obj * <デリゲートの引数の型> -> unit`) にします。コードビハインドがなければ `X` も生成します。 |
+| 補助コード | C# がクラスごとに生成する補助コード (リソースの検索、遅延リソース、`faml:Defer`、`faml:Async`、テンプレートの初期化子、実行時のリテラルの変換) は、ライブラリーの `FamlRuntime` などに移しました (F# 用)。 |
+| ビルド | F# プロジェクトの既定は `wpf-fsharp`。生成ファイルはコードビハインドの直前 (コードビハインドのないものは最初のコードビハインドの前) にコンパイル順序を合わせます。`CodeBehind` メタデータでコードビハインドを指定できます。 |
+
+検証: `tests/Faml.FSharpChecks` (F# の WPF アプリ) で、C# のランタイム検証と同じマークアップ (WindowChrome、遅延リソース、テンプレートの初期化子など) と、スタイル、EventSetter、テンプレートのトリガーと TemplateBinding、DataTemplate とこのプロジェクトのコンバーター、RelativeSource・ElementName・StringFormat の Binding、DynamicResource、`x:Static`、`x:Type`、インラインの内容、`faml:Defer`、`faml:Async` (凍結・封印の確認を含む)、コードビハインドのないユーザー コントロール、プロジェクト自身のコントロールの実行時のリテラルを確認しています。TaskManager のマークアップ (App、MainWindow、MessageDialog: `faml:Async` のリソース、多数のテンプレートとトリガー、`faml:Defer`、C# のライブラリーのコントロール) も F# にコンパイルされます。パッケージの検証には、パッケージを参照する F# のプロジェクト (.NET 11、.NET 10、.NET Framework 4.8.1、.NET Framework 版のツール) のビルドと実行を加えました。C# の出力は変わりません (`Faml.CompilerChecks`)。
+
+**X2CC (XAML to C# Converter)。** XAML を C# に変換する新しいツール (`src/X2CC`、`x2cc`) です。XAML を FAML (中間形式) に変換するフロント エンド (`XamlToFaml`。x2fmigrate から共通化) と、WPF のバックエンドの単独 (standalone) モード (テンプレートの Track を入れ子のクラスとして生成し、FAML のライブラリーに依存しない) で構成します。ファイル単位とプロジェクト単位 (参照、アセンブリ名、`StartupUri` をプロジェクトから決定) で変換します。
+
+検証: `tests/X2CC/check.ps1` で、TaskManager の XAML 版をプロジェクト単位で変換し、XAML を除いた (`EnableDefaultPageItems=false`) プロジェクトを .NET 11 と .NET Framework 4.8.1 でビルドして起動しました。BAML は作られず、どちらも UI の表示を完了しました (`--startup-probe` が正常終了)。.NET 版と .NET Framework 版の X2CC の出力は一致します。
+
+**生成ファイルの場所。** 生成ファイル方式の出力 (`obj/.../faml/<backend>/`) をプロジェクト内のフォルダー (リンクされたファイルは `Link`) ごとに分けました。従来は、明示的に指定した異なるフォルダーの同じ名前の `.faml` が同じ出力ファイルを使っていました。
+
 ## v1.5.0: 正式リリースと MIT ライセンス (2026-12-05)
 
 v1.5.0 の正式版です。機能は v1.5.0-rc.2.1 と同じで、NuGet パッケージは `1.5.0`、VSIX は `1.5.0.1000` です。FAML を MIT ライセンス (GitHub のテンプレート、`Copyright (c) 2026 rk0exn`) で公開し、ライセンスの情報を配布物に含めました。

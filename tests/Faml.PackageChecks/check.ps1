@@ -368,6 +368,99 @@ function Test-XamlConsumer([string]$sdkMajor, [string]$tfm, [string]$tools = '',
     finally { Pop-Location }
 }
 
+# An F# WPF application that references the package: its .faml files are compiled to F# (FamlBackend wpf-fsharp, the
+# default for F# projects) and the F# code-behind derives from the generated base class.
+$fsFiles = [ordered]@{
+    'FSharpConsumer.fsproj' = @"
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>{TFM}</TargetFramework>
+    <UseWPF>true</UseWPF>{TOOLS}
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="MainWindow.faml.fs" />
+    <Compile Include="Program.fs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="WPFExtension.FAMLFramework" Version="$version" />
+  </ItemGroup>
+</Project>
+"@
+    'App.faml' = @'
+<Application @xmlns "http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             @xmlns:x "http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="FSharpConsumer.App">
+  <Application.Resources>
+    <SolidColorBrush x:Key="Accent" Color="#FF2266CC" />
+  </Application.Resources>
+</Application>
+'@
+    'MainWindow.faml' = @'
+<Window @xmlns "http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        @xmlns:x "http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="FSharpConsumer.MainWindow" Title="F# consumer" Width="300" Height="200">
+  <StackPanel>
+    <TextBlock x:Name="Message" Text="Hello" Foreground="{StaticResource Accent}" />
+    <Button x:Name="Greet" Content="Greet" Click="OnGreet" />
+  </StackPanel>
+</Window>
+'@
+    'MainWindow.faml.fs' = @'
+namespace FSharpConsumer
+
+type MainWindow() =
+    inherit MainWindowBase()
+    override this.OnGreet(_, _) = this.Message.Text <- "Clicked!"
+'@
+    'Program.fs' = @'
+module Program
+
+open System
+open System.Windows
+open System.Windows.Controls.Primitives
+open System.Windows.Media
+open FSharpConsumer
+
+[<EntryPoint; STAThread>]
+let main _ =
+    let app = App()
+    let window = MainWindow()
+    window.Greet.RaiseEvent(RoutedEventArgs(ButtonBase.ClickEvent))
+    let accent = window.Message.Foreground :?> SolidColorBrush
+    let ok = window.Title = "F# consumer" && window.Message.Text = "Clicked!" && accent.Color = Color.FromRgb(0x22uy, 0x66uy, 0xCCuy) && Object.ReferenceEquals(Application.Current, app)
+    printfn "%s runtime=%s message='%s'" (if ok then "PASS" else "FAIL") (string Environment.Version) window.Message.Text
+    if ok then 0 else 1
+'@
+}
+
+function Test-FSharpConsumer([string]$sdkMajor, [string]$tfm, [string]$tools = '') {
+    $label = "F#, .NET $sdkMajor SDK, $tfm$(if ($tools) { ", FamlToolDotNetVersion=$tools" })"
+    $case = Join-Path $work "fsharp-sdk$sdkMajor-$tfm$tools"
+    $app = Join-Path $case 'FSharpConsumer'
+    New-Item -ItemType Directory $app | Out-Null
+    foreach ($name in $fsFiles.Keys) {
+        $setting = if ($tools) { "`r`n    <FamlToolDotNetVersion>$tools</FamlToolDotNetVersion>" } else { '' }
+        $fsFiles[$name].Replace('{TFM}', $tfm).Replace('{TOOLS}', $setting) | Set-Content -Encoding utf8 (Join-Path $app $name)
+    }
+    "{ `"sdk`": { `"version`": `"$sdkMajor.0.100`", `"rollForward`": `"latestFeature`", `"allowPrerelease`": false } }" | Set-Content -Encoding utf8 (Join-Path $case 'global.json')
+    Copy-Item (Join-Path $work 'nuget.config') $case
+    $project = Join-Path $app 'FSharpConsumer.fsproj'
+    Push-Location $case
+    try {
+        & dotnet build $project -nologo -p:Configuration=Debug -p:RestoreAdditionalProjectSources= "-p:RestorePackagesPath=$packages" | Out-Host
+        if ($LASTEXITCODE -ne 0) { throw "[$label] build failed." }
+        $generated = Get-ChildItem (Join-Path $app 'obj') -Recurse -Filter '*.g.fs' | Where-Object { $_.FullName -match '[\\/]faml[\\/]wpf-fsharp[\\/]' }
+        if (@($generated).Count -ne 2) { throw "[$label] expected App.g.fs and MainWindow.g.fs, found: $(@($generated).Name -join ', ')." }
+        $exe = Join-Path $app "bin\Debug\$tfm\FSharpConsumer.exe"
+        $output = & $exe 2>&1 | Out-String
+        Write-Host "  [$label] $($output.Trim())"
+        $runtime = if ($tfm -like 'net4*') { '4' } else { $tfm.Substring(3, 2) }
+        if ($LASTEXITCODE -ne 0 -or $output -notmatch "PASS runtime=$runtime\.") { throw "[$label] run failed." }
+    }
+    finally { Pop-Location }
+}
+
 Test-Consumer '10' '10' '10' -Full
 Test-Consumer '11' '11' '11' -Full
 Test-Consumer '11' '10' '10'
@@ -378,4 +471,8 @@ Test-XamlConsumer '11' 'net11.0-windows' -Full
 Test-XamlConsumer '11' 'net48' -Full
 Test-XamlConsumer '11' 'net481' 'Framework' -Full
 Test-XamlConsumer '' 'net48' -Legacy
+Test-FSharpConsumer '11' 'net11.0-windows'
+Test-FSharpConsumer '10' 'net10.0-windows'
+Test-FSharpConsumer '11' 'net481'
+Test-FSharpConsumer '11' 'net48' 'Framework'
 Write-Host "FAML package checks passed ($version). Test outputs: $work"

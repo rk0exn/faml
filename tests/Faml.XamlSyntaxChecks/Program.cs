@@ -15,7 +15,7 @@ int failures = 0, converted = 0;
 foreach (var file in files)
 {
     string rel = Path.GetRelativePath(root, file);
-    string backend = rel.Contains("FSharpBuilder", StringComparison.OrdinalIgnoreCase) ? "wpf-fsharp" : "wpf";
+    string backend = rel.Contains("FSharpChecks", StringComparison.OrdinalIgnoreCase) ? "wpf-fsharp" : "wpf";
     string source = File.ReadAllText(file);
     // Visual Studio project templates: substitute the template parameter so the template markup itself is checked.
     if (rel.Contains("ProjectTemplates", StringComparison.Ordinal)) source = source.Replace("$safeprojectname$", "TemplateCheck", StringComparison.Ordinal);
@@ -190,7 +190,7 @@ return failures == 0 ? 0 : 1;
 static string Compile(string backend, string source) => backend switch
 {
     "wpf" => new WpfCompiler(FamlTestTypes.Wpf).Compile(source),
-    "wpf-fsharp" => new FsharpCompiler().Compile(source),
+    "wpf-fsharp" => new FsharpCompiler(FamlTestTypes.Wpf).Compile(source, false),
     _ => throw new InvalidOperationException(backend)
 };
 

@@ -2,12 +2,14 @@
 #   verify: every regression check of tests/run-all.ps1, including the package check (template and ordinary WPF
 #           projects built with only the .NET 10 SDK, only the .NET 11 SDK, and Visual Studio MSBuild). The QuickLook
 #           check, which needs an installed QuickLook, skips itself.
-#   build:  the deliverables (NuGet package, VSIX, command-line tools) as workflow artifacts. Nothing is released.
+#   build:  the deliverables (NuGet package, VSIX, command-line tools: Faml.Compiler, x2fmigrate, X2CC) as workflow
+#           artifacts. Nothing is released.
+# Branches: main has the stable releases only; prereleases are developed and released from dev.
 name: Verify
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
@@ -112,7 +114,7 @@ jobs:
           function Invoke-Checked([string]$what, [scriptblock]$command) { & $command; if ($LASTEXITCODE -ne 0) { throw "$what failed ($LASTEXITCODE)." } }
           Invoke-Checked 'pack' { dotnet pack src/WPFExtension.FAMLFramework/WPFExtension.FAMLFramework.csproj -c Release -o "$out/nuget" -nologo }
           # Command-line tools as released: .NET 10 (the compiler ReadyToRun for win-x64) and .NET Framework 4.8.
-          foreach ($tool in 'Faml.Compiler', 'x2fmigrate') {
+          foreach ($tool in 'Faml.Compiler', 'x2fmigrate', 'X2CC') {
             $rid = if ($tool -eq 'Faml.Compiler') { @('-r', 'win-x64', '--self-contained', 'false') } else { @() }
             Invoke-Checked "publish $tool (net10.0)" { dotnet publish "src/$tool/$tool.csproj" -c Release -f net10.0 @rid -o "$out/tools/$tool/net10.0" -nologo }
             Invoke-Checked "publish $tool (net48)" { dotnet publish "src/$tool/$tool.csproj" -c Release -f net48 -o "$out/tools/$tool/net48" -nologo }

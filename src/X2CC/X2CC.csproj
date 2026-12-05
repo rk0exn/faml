@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    X2CC (XAML to C# Converter): converts WPF XAML to C# that builds the same object tree with WPF API calls (no BAML,
+    no XAML parsing at run time). The generated partial classes need WPF only. It is the XAML front end of FAML
+    (XamlToFaml) and its WPF backend (WpfCompiler) without .faml files: FAML is an intermediate form only.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- net10.0/net11.0 (.NET 10 runtime or later) and net48 (.NET Framework 4.8), as x2fmigrate. -->
+    <TargetFrameworks>$(FamlAllToolTargetFrameworks);net48</TargetFrameworks>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>x2cc</AssemblyName>
+    <RootNamespace>X2CC</RootNamespace>
+    <Version>$(FamlPackageVersion)</Version>
+    <RollForward>Major</RollForward>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Faml.Compiler/*.cs" Exclude="../Faml.Compiler/Program.cs" Link="Compiler/%(Filename)%(Extension)" />
+    <Compile Include="../x2fmigrate/Portable.cs" Link="Shared/Portable.cs" />
+    <PackageReference Include="System.Reflection.MetadataLoadContext" Version="10.0.15" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <PackageReference Include="PolySharp" Version="1.15.0" PrivateAssets="all" />
+    <Compile Include="../Faml.Compiler/NetFramework/*.cs" Link="Compiler/NetFramework/%(Filename)%(Extension)" />
+    <PackageReference Include="System.Text.Json" Version="10.0.15" />
+  </ItemGroup>
+</Project>

@@ -26,7 +26,7 @@
     </Project>
   </TemplateContent>
   <WizardExtension>
-    <Assembly>Faml.VisualStudio, Version=1.5.0.0, Culture=neutral, PublicKeyToken=453115a67706780b</Assembly>
+    <Assembly>Faml.VisualStudio, Version=1.6.0.0, Culture=neutral, PublicKeyToken=453115a67706780b</Assembly>
     <FullClassName>Faml.VisualStudio.FamlTemplateWizard</FullClassName>
   </WizardExtension>
 </VSTemplate>

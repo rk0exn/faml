@@ -2,21 +2,23 @@
   <!--
     FAML release. One edition since v1.5.0: the WPF package contains the tools (compiler, source generator, x2fmigrate)
     for .NET 10, .NET 11 and .NET Framework 4.8, and a build uses those of FamlToolDotNetVersion (10, 11, Framework or
-    Auto). See buildTransitive\WPFExtension.FAMLFramework.props.
+    Auto). See buildTransitive\WPFExtension.FAMLFramework.props. v1.6.0: F# (wpf-fsharp) compiles every FAML feature;
+    X2CC (src\X2CC) converts XAML to C#. Prereleases are developed on the dev branch; main has stable releases only.
 
     Versions:
-      FamlReleaseVersion  1.5.0          numeric version (assembly versions 1.5.0.0; the template wizard's identity)
-      FamlVersionSuffix   (empty)        prerelease label (beta.N, rc.N or rc.N.M; empty for the final release)
-      FamlPackageVersion  1.5.0          NuGet package and informational versions
-      FamlVsixVersion     1.5.0.1000     VSIX Identity Version (numeric only): beta.N -> .N, rc.N[.M] -> .(100+10N+M),
+      FamlReleaseVersion  1.6.0          numeric version (assembly versions 1.6.0.0; the template wizard's identity)
+      FamlVersionSuffix   beta.1         prerelease label (beta.N, rc.N or rc.N.M; empty for the final release)
+      FamlPackageVersion  1.6.0-beta.1   NuGet package and informational versions
+      FamlVsixVersion     1.6.0.1        VSIX Identity Version (numeric only): beta.N -> .N, rc.N[.M] -> .(100+10N+M),
                                          final -> .1000, so every later prerelease and the final release update an installed
-                                         extension. (Released before rc.2.1: beta.1 as 1.5.0, beta.N as .N, rc.1 / rc.2 as
-                                         .101 / .102; the 10N rule starts with rc.2.1 = .121, above them.)
+                                         extension (and 1.6.0.N updates 1.5.0.1000). (v1.5.0 releases before rc.2.1: beta.1
+                                         as 1.5.0, beta.N as .N, rc.1 / rc.2 as .101 / .102; the 10N rule starts with
+                                         rc.2.1 = .121, above them.)
     Author: rk0exn (NuGet authors, assembly company and copyright, VSIX publisher). License: MIT (LICENSE).
   -->
   <PropertyGroup>
-    <FamlReleaseVersion Condition="'$(FamlReleaseVersion)' == ''">1.5.0</FamlReleaseVersion>
-    <FamlVersionSuffix></FamlVersionSuffix>
+    <FamlReleaseVersion Condition="'$(FamlReleaseVersion)' == ''">1.6.0</FamlReleaseVersion>
+    <FamlVersionSuffix>beta.1</FamlVersionSuffix>
     <FamlPackageVersion>$(FamlReleaseVersion)</FamlPackageVersion>
     <FamlPackageVersion Condition="'$(FamlVersionSuffix)' != ''">$(FamlReleaseVersion)-$(FamlVersionSuffix)</FamlPackageVersion>
     <_FamlSuffixKind>$([System.Text.RegularExpressions.Regex]::Match('$(FamlVersionSuffix)', '^(beta|rc)(?=\.\d+$)|^rc(?=\.\d+\.\d$)').Value)</_FamlSuffixKind>

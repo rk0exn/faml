@@ -6,7 +6,15 @@ FAML is a WPF-only prototype that generates UI trees from an XML-based markup at
 
 **FAML is not a complete implementation of WPF XAML.** Unsupported syntax and projects produce errors. Before using it to migrate an existing app, build and test that app.
 
-## v1.5.0 (latest release: [v1.5.0](https://github.com/rk0exn/faml/releases/tag/v1.5.0))
+## v1.6.0-beta.1 (prerelease; developed on the `dev` branch)
+
+The `main` branch has the stable releases only. The v1.6.0 prereleases are developed on the `dev` branch and published as prereleases on GitHub Releases (latest stable release: [v1.5.0](https://github.com/rk0exn/faml/releases/tag/v1.5.0)).
+
+- **Full F# support:** the `.faml` files of an F# project are compiled to F# with every FAML feature of C# (resources, styles, triggers, templates, Binding, events, `x:Name`, attached properties, text and inline content, `faml:Defer`, `faml:Async`, the project's own types). `FamlBackend=wpf-fsharp` is the default of F# projects. The F# code-behind derives from the generated base class (`MainWindowBase`) and implements the markup's event handlers with `override` ([details](#f-support)). The F# builder prototype (`MainWindowFaml.initialize`) is gone.
+- **X2CC (XAML to C# Converter):** a new tool that converts WPF XAML to C# partial classes that build the same object tree with WPF API calls. The output depends on WPF only (no FAML library); files or whole projects can be converted ([details](#x2cc-xaml-to-c-converter)). `.faml` and the FAML compiler keep growing, but FAML is expected to move to the direct conversion of XAML to C# (X2CC) in the future.
+- **Generated-file locations:** generated files (`obj/.../faml/<backend>/`) are separated by the folder in the project (the `Link` of a linked file): `.faml` files of the same name in different folders never share an output.
+
+## v1.5.0 (latest stable release: [v1.5.0](https://github.com/rk0exn/faml/releases/tag/v1.5.0))
 
 - **Final release and MIT License (v1.5.0):** the final release of v1.5.0, with the features of v1.5.0-rc.2.1. FAML is published under the MIT License; the deliverables carry `LICENSE` and the notices of the bundled third-party components (`THIRD-PARTY-NOTICES.md`) ([License](#license)).
 - **Author (v1.5.0-rc.2.1):** the NuGet package authors, the assemblies' company and copyright, and the VSIX publisher are now `rk0exn`. The features are those of v1.5.0-rc.2.
@@ -30,7 +38,7 @@ When `WPFExtension.FAMLFramework` is added (including as a transitive reference)
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="WPFExtension.FAMLFramework" Version="1.5.0" />
+  <PackageReference Include="WPFExtension.FAMLFramework" Version="1.6.0-beta.1" />
 </ItemGroup>
 ```
 
@@ -52,7 +60,7 @@ WinUI 3, UWP and Avalonia have their own ahead-of-time compilation (XAML compile
 | Backend | Current scope |
 | --- | --- |
 | WPF / C# | Any WPF or third-party type resolved from the metadata of the reference assemblies (controls, names, events, Binding, resources, styles, triggers, animations, templates and so on). Supports .NET 10 (`net10.0-windows`), .NET 11 (`net11.0-windows`), .NET Framework 4.8 (`net48`) and 4.8.1 (`net481`). Not fully compatible with arbitrary XAML. |
-| WPF / F# | `wpf-fsharp` is a small builder that generates the WPF tree and a record of the named elements. It is called explicitly from an F# class. Automatic migration of existing F# XAML code-behind is not supported. |
+| WPF / F# | The scope of C# (since v1.6.0): the C# backend's code translated to F#, with the F# code-behind derived from the generated base class ([F# support](#f-support)). Automatic migration of existing F# XAML code-behind is not supported. |
 
 ### Reflection-based type resolution (v1.3.0)
 
@@ -109,7 +117,7 @@ To create the package, run `dotnet pack src/WPFExtension.FAMLFramework/WPFExtens
 
 ### FAML tool runtimes and deliverables
 
-Since v1.5.0 there are no editions (N10 / N11 / NGlobal, from v1.2.0 to v1.4.0). The package `WPFExtension.FAMLFramework` (`1.5.0`) contains the WPF library (`net10.0-windows`, `net11.0-windows`, `net481`, `net48`) and three sets of FAML tools. It works with WPF on .NET 10 / 11 and .NET Framework 4.8 / 4.8.1.
+Since v1.5.0 there are no editions (N10 / N11 / NGlobal, from v1.2.0 to v1.4.0). The package `WPFExtension.FAMLFramework` (`1.6.0-beta.1`) contains the WPF library (`net10.0-windows`, `net11.0-windows`, `net481`, `net48`) and three sets of FAML tools. It works with WPF on .NET 10 / 11 and .NET Framework 4.8 / 4.8.1.
 
 | `FamlToolDotNetVersion` | Tools (in the package) | Requires | Source generator |
 | --- | --- | --- | --- |
@@ -120,8 +128,8 @@ Since v1.5.0 there are no editions (N10 / N11 / NGlobal, from v1.2.0 to v1.4.0).
 - **Choosing the tools:** set it in the project file (or `Directory.Build.props`, or with `-p:`). With `Auto` (or when not set), a build with the .NET 11 SDK uses `11`, the .NET 10 SDK uses `10`, and without a .NET SDK (old-style projects, SDKs of .NET 9 or earlier) `Framework` is used. If the SDK for the chosen tools is missing, the build fails with an error that explains why. The three sets of tools generate the same code (`tests/Faml.CompilerChecks` checks this for every `.faml` in the repository).
 - **Project template:** "FAML WPF Application" asks for .NET 10 / .NET 11 in a dialog when the project is created (the latest installed SDK is selected by default). The chosen .NET is set as the target framework and as `FamlToolDotNetVersion`.
 - **Deliverables:** distributed through GitHub Releases (VSIX, NuGet package, command-line tools, QuickLook plugin).
-- **Versions:** derived from `FamlReleaseVersion` (`1.5.0`) and `FamlVersionSuffix` (the prerelease label, empty for the final release) in `Directory.Build.props`. The NuGet package is `1.5.0`, the assemblies are `1.5.0.0` and the VSIX is `1.5.0.1000`. VSIX versions are numeric only, so `beta.N` becomes `1.5.0.N`, `rc.N` and `rc.N.M` become `1.5.0.(100+10N+M)` (from rc.2.1 on; the released rc.1 / rc.2 are `101` / `102`) and the final release `1.5.0.1000`, so that later prereleases and the final release can update installed extensions (v1.5.0-beta.1 is `1.5.0`; v1.4.0 is `1.4.0.10` / `.11` / `.100`).
-- The standalone command-line tools (`Faml.Compiler`, `x2fmigrate`) are distributed as a .NET 10 build (runs on a newer major version if .NET 10 is not installed; `RollForward=Major`) and a .NET Framework 4.8 build.
+- **Versions:** derived from `FamlReleaseVersion` (`1.6.0`) and `FamlVersionSuffix` (`beta.1`, empty for the final release) in `Directory.Build.props`. The NuGet package is `1.6.0-beta.1`, the assemblies are `1.6.0.0` and the VSIX is `1.6.0.1`. VSIX versions are numeric only, so `beta.N` becomes `1.6.0.N`, `rc.N` and `rc.N.M` become `1.6.0.(100+10N+M)` and the final release `1.6.0.1000`, so that later prereleases and the final release can update installed extensions (v1.5.0 is `1.5.0.1000`; v1.4.0 is `1.4.0.10` / `.11` / `.100`).
+- The standalone command-line tools (`Faml.Compiler`, `x2fmigrate`, [X2CC](src/X2CC/README.en.md)'s `x2cc`) are distributed as a .NET 10 build (runs on a newer major version if .NET 10 is not installed; `RollForward=Major`) and a .NET Framework 4.8 build.
 - In the source tree, the compiler, the source generator, x2fmigrate and the WPF library are built for both .NET 10 and .NET 11 (only .NET 10 with the .NET 10 SDK), and the compiler and x2fmigrate are also built for .NET Framework 4.8. Tests and samples target the latest .NET the SDK can build (`FamlToolTargetFramework`). Creating the package requires the .NET 11 SDK.
 - Past deliverables: v1.0.0 predates .NET Framework 4.8 support, v1.1.0 is .NET 11 only, v1.2.0 predates asynchronous tree construction, v1.3.0 predates the IntelliSense improvements and the .NET selection, and v1.4.0 predates the automatic XAML upgrade (v1.2.0 to v1.4.0 have deliverables per edition).
 
@@ -184,18 +192,35 @@ The messages of the compiler, the source generator, x2fmigrate, the build (MSBui
 
 - **x2fmigrate report:** the line prefixes of `obj\…\faml\xaml\report.txt` (`FAML  ` / `XAML  `) are the same in every language; only the reasons are translated.
 
-## F# builder prototype
+## F# support
 
-Set `FamlBackend` to `wpf-fsharp` in an F# project. For example, a `.faml` with `x:Class="Example.MainWindow"` generates `Example.MainWindowFaml.initialize` and a `Names` record of the elements that have `x:Name`. Named elements, basic properties, Grid attached properties, and Binding limited to the path and Mode are supported. Class inheritance and the conversion of events or existing code-behind are not automated. Generated modules are compiled before regular F# files, so configurations where custom types used by generated modules have dependencies are not supported.
+The `.faml` files of an F# project are compiled to F# (`FamlBackend=wpf-fsharp`, the default of F# projects). The compiler of C# (type resolution, literal conversion, every FAML feature) generates C# code that is translated to F#, so the F# code builds the same objects as the C# code. The generated files are the `.g.fs` files in `obj/.../faml/wpf-fsharp/`.
+
+F# has no partial classes, so a `.faml` with `x:Class="Example.MainWindow"` generates the base class `Example.MainWindowBase` (derived from the root element's type). Its constructor calls `InitializeComponent`; the `x:Name` elements are fields (`x:FieldModifier` defaults to `internal`), and the markup's event handlers are abstract members (`obj * event args -> unit`). The code-behind (`MainWindow.faml.fs`) derives from the base class.
 
 ```fsharp
-type MainWindow() as this =
-    inherit System.Windows.Window()
-    let controls = MainWindowFaml.initialize this
-    member _.Controls = controls
+namespace Example
+
+type MainWindow() =
+    inherit MainWindowBase()
+    override this.OnOk(_sender, _e) = this.Message.Text <- "OK"
 ```
 
-For a working example, see the [F# test project](tests/Faml.FSharpBuilderChecks/Faml.FSharpBuilderChecks.fsproj).
+- **Compilation order:** a generated file is added right before its code-behind (the markup can use the types of the earlier files, such as converters and view models). A `.faml` without code-behind (a view without handlers, for example) also generates the class `MainWindow`, and is added, in `Faml` item order, before the first code-behind (without any, before the last file). The code-behind file can be named with the `CodeBehind` metadata of the `Faml` item (`<Faml Include="Views\Main.faml" CodeBehind="Views\Views.fs" />`; several `.faml` files can share one).
+- **Application:** the F# entry point is written in the last file of the project (`[<EntryPoint; STAThread>] let main _ = App().Run()`); `faml:Main` is not available. `faml:Async` resources are built in the background from `InitializeComponent`.
+- **Run-time library:** the helper code the C# backend generates into each class is in the package's library for F# (`WPFExtension.FAMLFramework.FamlRuntime`).
+- **Scope:** F# WPF projects for .NET 10 / 11 and .NET Framework 4.8 / 4.8.1. Checked by the [F# test project](tests/Faml.FSharpChecks/Faml.FSharpChecks.fsproj) (the markup of the C# runtime checks, and the TaskManager markup compiled) and the F# projects of the package checks (.NET 11, .NET 10, .NET Framework 4.8.1, the .NET Framework tools). The Visual Studio extension's template is C# only.
+
+## X2CC (XAML to C# Converter)
+
+[X2CC](src/X2CC/README.en.md) (`src/X2CC`, `x2cc`) converts WPF XAML (a Window, UserControl, Application, ... with `x:Class`) to C# partial classes (`<Name>.g.cs`) that build the same object tree with WPF API calls. Types, members and literals are resolved from the reference assemblies at conversion time. The output depends on WPF only (no BAML, no XAML parsing at run time, no FAML library); added to the project in place of the XAML, it works with the code-behind as it is. It uses the FAML compiler internally, but writes no `.faml` files.
+
+```powershell
+x2cc MainWindow.xaml App.xaml --output Generated --assembly MyApp
+x2cc --project MyApp.csproj --output MyApp.x2cc
+```
+
+A project conversion converts every `Page` and `ApplicationDefinition` of the project, with the references, the assembly name and the `StartupUri` taken from the project. The check (`tests/X2CC/check.ps1`) converts the TaskManager's XAML build with X2CC, builds the project without its XAML for .NET and .NET Framework 4.8.1, and checks that the UI completes.
 
 ## Visual Studio 2026 extension (FAML editor and preview)
 
@@ -218,7 +243,7 @@ Unlike the automatic upgrade at build time, this creates `.faml` sources. It lea
 
 ## Verification
 
-GitHub Actions ([`.github/workflows/verify.yml`](.github/workflows/verify.yml)) runs the following on a Windows Server 2025 (Visual Studio 2026) runner for every push to `main`, pull request, `v*` tag and manual run.
+GitHub Actions ([`.github/workflows/verify.yml`](.github/workflows/verify.yml)) runs the following on a Windows Server 2025 (Visual Studio 2026) runner for every push to `main` and `dev`, pull request, `v*` tag and manual run.
 
 - **Regression checks:** all checks of `tests/run-all.ps1` (including the package checks). The results are shown as a table in the job summary, and each check's output is saved in the `check-logs` artifact. The QuickLook check skips itself, because the runner does not have QuickLook.
 - **Build deliverables:** builds the NuGet package, the VSIX and the command-line tools, checks the versions (`FamlPackageVersion`, `FamlVsixVersion`), and saves them with their SHA-256 hashes as the `faml-<version>` artifact. No release is created.
@@ -230,12 +255,13 @@ To run them locally:
 - `dotnet build tests/Faml.XamlUpgradeChecks -c Release`, then `bin/Release/<TFM>/XamlUpgradeChecks.exe` (automatic XAML upgrade of a regular WPF project; .NET and .NET Framework 4.8.1)
 - `dotnet run --project tests/Faml.RuntimeChecks/Faml.RuntimeChecks.csproj -c Release`
 - `pwsh -NoProfile -File tests/Faml.CompilerChecks/check.ps1`
-- `dotnet run --project tests/Faml.FSharpBuilderChecks/Faml.FSharpBuilderChecks.fsproj -c Release`
+- `dotnet run --project tests/Faml.FSharpChecks/Faml.FSharpChecks.fsproj -c Release` (F# support: the markup of the C# runtime checks, and the TaskManager markup compiled)
 - `dotnet run --project tests/Faml.WpfLiteralChecks/Faml.WpfLiteralChecks.csproj -c Release`
 - `dotnet run --project tests/Faml.CSharp73Checks/Faml.CSharp73Checks.csproj -c Release` (C# 7.3 syntax of the C# generated from the TaskManager and runtime-check FAML files; the default language version of .NET Framework projects)
 - `dotnet run --project tests/Faml.ModernWpfChecks -c Release` (ModernWpfUI; compares the results with a XAML build of the same markup)
 - `dotnet run --project tests/Faml.WebView2Checks -c Release` (WebView2 and WebView2CompositionControl; shows a window briefly)
 - `pwsh -NoProfile -File tests/x2fmigrate/check.ps1`
+- `pwsh -NoProfile -File tests/X2CC/check.ps1` (X2CC: the TaskManager's XAML build converted to C#, built and run without XAML)
 - `dotnet run --project tests/Faml.XamlSyntaxChecks -c Release` (conversion to XAML-compatible syntax, and templates)
 - [Visual Studio extension checks](src/Faml.VisualStudio/README.en.md)
 - [Performance measurement of a small WPF tree](tests/Faml.Benchmark/README.md)

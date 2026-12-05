@@ -225,6 +225,8 @@ sealed class ReflectionTypeSystem : FamlTypeSystem, IDisposable
             return p != null ? system.Wrap(p.PropertyType) : null;
         }
         public override IEnumerable<string> DeclaredStaticPropertyNames => Safe(() => type.GetProperties(Declared | BindingFlags.Static).Select(p => p.Name).ToList(), []);
+        public override IReadOnlyList<FamlType>? DelegateParameters =>
+            Safe(() => type.BaseType?.FullName == "System.MulticastDelegate" ? type.GetMethod("Invoke")?.GetParameters().Select(p => (FamlType)system.Wrap(p.ParameterType)).ToList() : null, null);
         public override FamlMethod? DeclaredStaticMethod(string name, int parameters)
         {
             var m = Safe(() => type.GetMethods(Declared | BindingFlags.Static).FirstOrDefault(x => x.Name == name && !x.IsGenericMethodDefinition && x.GetParameters().Length == parameters), null);

@@ -35,6 +35,8 @@
     <_FamlMigratorCommand Condition="'$(_FamlMigratorCommand)' == ''">&quot;$(FamlDotNetHost)&quot; &quot;$(FamlMigratorPath)&quot;</_FamlMigratorCommand>
   </PropertyGroup>
   <PropertyGroup>
+    <!-- F# projects compile FAML to F# (wpf-fsharp, every FAML feature); C# projects to C# (wpf). -->
+    <FamlBackend Condition="'$(FamlBackend)' == '' and '$(MSBuildProjectExtension)' == '.fsproj'">wpf-fsharp</FamlBackend>
     <FamlBackend Condition="'$(FamlBackend)' == ''">wpf</FamlBackend>
     <FamlGeneratedExtension Condition="'$(FamlBackend)' == 'wpf-fsharp'">.g.fs</FamlGeneratedExtension>
     <FamlGeneratedExtension Condition="'$(FamlGeneratedExtension)' == ''">.g.cs</FamlGeneratedExtension>
@@ -63,7 +65,7 @@
     <_FamlMessage105>FAML のソース ジェネレーターが '$(FamlGeneratorPath)' に見つかりません。</_FamlMessage105>
     <_FamlMessage106>FamlBackend '$(FamlBackend)' には対応していません。FAML は WPF 専用です (wpf または wpf-fsharp)。</_FamlMessage106>
     <_FamlMessage107>WPF の FAML バックエンドには UseWPF=true が必要です。</_FamlMessage107>
-    <_FamlMessage108>F# プロジェクトでは、対応するサブセット FamlBackend=wpf-fsharp を明示的に指定してください。</_FamlMessage108>
+    <_FamlMessage108>F# プロジェクトの FamlBackend は wpf-fsharp です (既定値。指定値: '$(FamlBackend)')。</_FamlMessage108>
     <_FamlMessage109>FAML バックエンド wpf-fsharp には F# プロジェクトが必要です。</_FamlMessage109>
     <_FamlMessage110>x2fmigrate (FAML の XAML アップグレード) が '$(FamlMigratorPath)' に見つかりません。WPFExtension.FAMLFramework パッケージを復元するか、FamlMigratorPath を指定するか、FamlUpgradeXaml=false にしてください。</_FamlMessage110>
   </PropertyGroup>
@@ -75,7 +77,7 @@
     <_FamlMessage105>FAML source generator not found at '$(FamlGeneratorPath)'.</_FamlMessage105>
     <_FamlMessage106>Unsupported FamlBackend '$(FamlBackend)'. FAML targets WPF only (wpf or wpf-fsharp).</_FamlMessage106>
     <_FamlMessage107>The WPF FAML backend requires UseWPF to be true.</_FamlMessage107>
-    <_FamlMessage108>F# projects must explicitly select the supported FamlBackend=wpf-fsharp subset.</_FamlMessage108>
+    <_FamlMessage108>F# projects use FamlBackend=wpf-fsharp (the default; got '$(FamlBackend)').</_FamlMessage108>
     <_FamlMessage109>The wpf-fsharp FAML backend requires an F# project.</_FamlMessage109>
     <_FamlMessage110>x2fmigrate (the FAML XAML upgrade) not found at '$(FamlMigratorPath)'. Restore the WPFExtension.FAMLFramework package, set FamlMigratorPath, or set FamlUpgradeXaml=false.</_FamlMessage110>
   </PropertyGroup>
@@ -137,31 +139,107 @@
     <ItemGroup><FileWrites Include="$(IntermediateOutputPath)faml\references.txt" /></ItemGroup>
   </Target>
   <!--
+    The folder of each .faml file's generated code under obj\...\faml\<backend>\: its path in the project (the Link of a
+    linked file, the folder of a file in the project directory, else the wildcard's recursive directory), so files of
+    the same name in different folders never share an output.
+  -->
+  <Target Name="_FamlItemPaths" Condition="'@(Faml)' != ''">
+    <ItemGroup>
+      <Faml><_FamlDir>%(RecursiveDir)</_FamlDir></Faml>
+      <Faml Condition="'%(Faml.Link)' == '' and $([System.String]::Copy('%(Faml.FullPath)').StartsWith('$(MSBuildProjectDirectory)\', System.StringComparison.OrdinalIgnoreCase))">
+        <_FamlDir>$([MSBuild]::MakeRelative('$(MSBuildProjectDirectory)\', '%(Faml.RootDir)%(Faml.Directory)'))</_FamlDir>
+      </Faml>
+      <Faml Condition="'%(Faml.Link)' != ''"><_FamlDir>$([System.IO.Path]::GetDirectoryName('%(Faml.Link)'))</_FamlDir></Faml>
+      <Faml Condition="'%(Faml._FamlDir)' == '.' or '%(Faml._FamlDir)' == '.\'"><_FamlDir></_FamlDir></Faml>
+      <Faml Condition="'%(Faml._FamlDir)' != '' and !HasTrailingSlash('%(Faml._FamlDir)')"><_FamlDir>%(Faml._FamlDir)\</_FamlDir></Faml>
+    </ItemGroup>
+  </Target>
+  <!--
     One compiler process for all out-of-date .faml files of the project (the inputs map 1:1 to the outputs, so MSBuild
     passes only the changed ones): the host start, the JIT and the reference metadata are paid once per build, not once
     per file.
   -->
-  <Target Name="_FamlGenerate" DependsOnTargets="_FamlWriteReferences" Inputs="@(Faml);$(FamlCompilerPath);$(IntermediateOutputPath)faml\references.txt;@(ReferencePath)" Outputs="@(Faml->'$(IntermediateOutputPath)faml\$(FamlBackend)\%(RecursiveDir)%(Filename)$(FamlGeneratedExtension)')" Condition="'@(Faml)' != '' and '$(FamlUseSourceGenerator)' != 'true'">
+  <!--
+    F#: the code-behind files of the .faml files: X.faml.fs, or the file the Faml item's CodeBehind metadata names
+    (<Faml Include="Views\Main.faml" CodeBehind="Views\Main.fs" />), when it is a Compile item of the project. With one,
+    FAML generates only the base class XBase the code-behind derives from; without, also the class X. The list of the
+    project's compiled files is an input of the generation.
+  -->
+  <Target Name="_FamlFSharpCodeBehinds" Condition="'$(FamlBackend)' == 'wpf-fsharp'">
+    <PropertyGroup>
+      <_FamlCodeBehindList>$(IntermediateOutputPath)faml\codebehind.txt</_FamlCodeBehindList>
+      <_FamlCodeBehindArgument> --codebehinds &quot;$(_FamlCodeBehindList)&quot;</_FamlCodeBehindArgument>
+    </PropertyGroup>
+    <MakeDir Directories="$(IntermediateOutputPath)faml" />
+    <WriteLinesToFile File="$(IntermediateOutputPath)faml\codebehind.txt" Lines="@(Compile->'%(FullPath)')" Condition="'@(Compile)' != ''" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <WriteLinesToFile File="$(IntermediateOutputPath)faml\codebehind.txt" Lines="" Condition="'@(Compile)' == ''" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup><FileWrites Include="$(IntermediateOutputPath)faml\codebehind.txt" /></ItemGroup>
+  </Target>
+  <Target Name="_FamlGenerate" DependsOnTargets="_FamlItemPaths;_FamlWriteReferences;_FamlFSharpCodeBehinds" Inputs="@(Faml);$(FamlCompilerPath);$(IntermediateOutputPath)faml\references.txt;@(ReferencePath);$(_FamlCodeBehindList)" Outputs="@(Faml->'$(IntermediateOutputPath)faml\$(FamlBackend)\%(_FamlDir)%(Filename)$(FamlGeneratedExtension)')" Condition="'@(Faml)' != '' and '$(FamlUseSourceGenerator)' != 'true'">
     <ItemGroup>
-      <_FamlBatch Include="@(Faml->'%(FullPath)')" GeneratedFile="$(IntermediateOutputPath)faml\$(FamlBackend)\%(RecursiveDir)%(Filename)$(FamlGeneratedExtension)" Folder="%(Faml.RecursiveDir)" />
+      <_FamlBatch Include="@(Faml->'%(FullPath)')" GeneratedFile="$(IntermediateOutputPath)faml\$(FamlBackend)\%(_FamlDir)%(Filename)$(FamlGeneratedExtension)" Folder="%(Faml.RecursiveDir)" />
     </ItemGroup>
     <!-- input|output|folder: the folder gives the markup its base URI (pack://application:,,,/Assembly;component/folder/). -->
-    <WriteLinesToFile File="$(IntermediateOutputPath)faml\batch.txt" Lines="@(_FamlBatch->'%(Identity)|%(GeneratedFile)|%(Folder)')" Overwrite="true" />
-    <Exec Command="$(_FamlCompilerCommand) --backend &quot;$(FamlBackend)&quot; --references &quot;$(IntermediateOutputPath)faml\references.txt&quot; --assembly &quot;$(AssemblyName)&quot; --batch &quot;$(IntermediateOutputPath)faml\batch.txt&quot; --language $(FamlLanguage)" StdOutEncoding="utf-8" StdErrEncoding="utf-8" />
+    <!-- F#: the code-behind of each file (its CodeBehind metadata, else X.faml.fs), a fourth field. -->
+    <ItemGroup Condition="'$(FamlBackend)' == 'wpf-fsharp'">
+      <_FamlBatch Condition="'%(_FamlBatch.CodeBehind)' != ''"><CodeBehind>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '%(_FamlBatch.CodeBehind)'))</CodeBehind></_FamlBatch>
+      <_FamlBatch Condition="'%(_FamlBatch.CodeBehind)' == ''"><CodeBehind>%(_FamlBatch.Identity).fs</CodeBehind></_FamlBatch>
+    </ItemGroup>
+    <WriteLinesToFile File="$(IntermediateOutputPath)faml\batch.txt" Lines="@(_FamlBatch->'%(Identity)|%(GeneratedFile)|%(Folder)')" Condition="'$(FamlBackend)' != 'wpf-fsharp'" Overwrite="true" />
+    <WriteLinesToFile File="$(IntermediateOutputPath)faml\batch.txt" Lines="@(_FamlBatch->'%(Identity)|%(GeneratedFile)|%(Folder)|%(CodeBehind)')" Condition="'$(FamlBackend)' == 'wpf-fsharp'" Overwrite="true" />
+    <Exec Command="$(_FamlCompilerCommand) --backend &quot;$(FamlBackend)&quot; --references &quot;$(IntermediateOutputPath)faml\references.txt&quot; --assembly &quot;$(AssemblyName)&quot; --batch &quot;$(IntermediateOutputPath)faml\batch.txt&quot; --language $(FamlLanguage)$(_FamlCodeBehindArgument)" StdOutEncoding="utf-8" StdErrEncoding="utf-8" />
     <Touch Files="@(_FamlBatch->'%(GeneratedFile)')" />
     <ItemGroup><FileWrites Include="$(IntermediateOutputPath)faml\batch.txt" /></ItemGroup>
   </Target>
   <Target Name="_FamlIncludeGenerated" BeforeTargets="MarkupCompilePass1;CoreCompile" DependsOnTargets="_FamlGenerate" Condition="'@(Faml)' != '' and '$(FamlUseSourceGenerator)' != 'true'">
+    <!--
+      F# compiles files in project order, and a file sees only the types of the files before it. A generated file goes
+      right before its code-behind (X.faml.fs), so it sees the project's earlier types (converters, controls, view
+      models) and the code-behind derives from it. Generated files without a code-behind go, in Faml item order, before
+      the first code-behind (or, without any, before the last file, which holds the entry point).
+    -->
     <ItemGroup Condition="'$(FamlBackend)' == 'wpf-fsharp'">
-      <_FamlExistingCompile Include="@(Compile)" />
+      <_FamlFsSource Include="@(Faml)">
+        <Generated>$(IntermediateOutputPath)faml\$(FamlBackend)\%(_FamlDir)%(Filename)$(FamlGeneratedExtension)</Generated>
+        <CodeBehind Condition="'%(Faml.CodeBehind)' != ''">$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '%(Faml.CodeBehind)'))</CodeBehind>
+        <CodeBehind Condition="'%(Faml.CodeBehind)' == ''">%(FullPath).fs</CodeBehind>
+      </_FamlFsSource>
+      <_FamlFsByCodeBehind Include="@(_FamlFsSource->'%(CodeBehind)')" />
+      <_FamlFsCompile Include="@(Compile->'%(FullPath)')" />
+      <_FamlFsLoose Include="@(_FamlFsByCodeBehind)" Exclude="@(_FamlFsCompile)" />
+      <_FamlFsPaired Include="@(_FamlFsByCodeBehind)" Exclude="@(_FamlFsLoose)" />
+      <_FamlFsOtherCompile Include="@(_FamlFsCompile)" Exclude="@(_FamlFsByCodeBehind)" />
+      <_FamlFsCodeBehindCompile Include="@(_FamlFsCompile)" Exclude="@(_FamlFsOtherCompile)" />
+    </ItemGroup>
+    <ItemGroup Condition="'$(FamlBackend)' == 'wpf-fsharp'">
+      <_FamlFsPairedFile Include="@(_FamlFsPaired->'%(Generated)')"><_FamlKey>%(Identity)</_FamlKey></_FamlFsPairedFile>
+    </ItemGroup>
+    <PropertyGroup Condition="'$(FamlBackend)' == 'wpf-fsharp'">
+      <_FamlFsLooseFiles>@(_FamlFsLoose->'%(Generated)')</_FamlFsLooseFiles>
+      <_FamlFsCodeBehindFiles>@(_FamlFsCodeBehindCompile)</_FamlFsCodeBehindFiles>
+      <_FamlFsCompileFiles>@(_FamlFsCompile)</_FamlFsCompileFiles>
+      <_FamlFsAnchor Condition="'$(_FamlFsCodeBehindFiles)' != ''">$([System.Text.RegularExpressions.Regex]::Replace($(_FamlFsCodeBehindFiles), ';.*$', ''))</_FamlFsAnchor>
+      <_FamlFsAnchor Condition="'$(_FamlFsCodeBehindFiles)' == '' and '$(_FamlFsCompileFiles)' != ''">$([System.Text.RegularExpressions.Regex]::Replace($(_FamlFsCompileFiles), '^.*;', ''))</_FamlFsAnchor>
+    </PropertyGroup>
+    <ItemGroup Condition="'$(FamlBackend)' == 'wpf-fsharp'">
+      <!-- The generated files of each code-behind (several .faml files may share one): batched on the full path. -->
+      <Compile><_FamlKey>%(FullPath)</_FamlKey></Compile>
+      <Compile Condition="'%(_FamlKey)' != '' and '@(_FamlFsPairedFile)' != ''">
+        <_FamlBefore>@(_FamlFsPairedFile)</_FamlBefore>
+      </Compile>
+      <Compile Condition="'%(Compile.FullPath)' == '$(_FamlFsAnchor)'">
+        <_FamlBefore>$(_FamlFsLooseFiles);%(Compile._FamlBefore)</_FamlBefore>
+      </Compile>
+      <_FamlFsOrdered Include="%(Compile._FamlBefore);@(Compile)" Condition="'%(Compile.Identity)' != ''" />
+      <!-- No other Compile item (a project of .faml files only): the generated files alone. -->
+      <_FamlFsOrdered Include="@(_FamlFsLoose->'%(Generated)')" Condition="'@(Compile)' == ''" />
       <Compile Remove="@(Compile)" />
-      <Compile Include="@(Faml->'$(IntermediateOutputPath)faml\$(FamlBackend)\%(RecursiveDir)%(Filename)$(FamlGeneratedExtension)')" />
-      <Compile Include="@(_FamlExistingCompile)" />
+      <Compile Include="@(_FamlFsOrdered)" />
     </ItemGroup>
     <ItemGroup Condition="'$(FamlBackend)' != 'wpf-fsharp'">
-      <Compile Include="@(Faml->'$(IntermediateOutputPath)faml\$(FamlBackend)\%(RecursiveDir)%(Filename)$(FamlGeneratedExtension)')" />
+      <Compile Include="@(Faml->'$(IntermediateOutputPath)faml\$(FamlBackend)\%(_FamlDir)%(Filename)$(FamlGeneratedExtension)')" />
     </ItemGroup>
-    <ItemGroup><FileWrites Include="@(Faml->'$(IntermediateOutputPath)faml\$(FamlBackend)\%(RecursiveDir)%(Filename)$(FamlGeneratedExtension)')" /></ItemGroup>
+    <ItemGroup><FileWrites Include="@(Faml->'$(IntermediateOutputPath)faml\$(FamlBackend)\%(_FamlDir)%(Filename)$(FamlGeneratedExtension)')" /></ItemGroup>
   </Target>
 
   <!--

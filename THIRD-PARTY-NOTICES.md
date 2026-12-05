@@ -9,7 +9,7 @@ FAML is distributed under the MIT License ([LICENSE](LICENSE)). The FAML deliver
 | System.Reflection.MetadataLoadContext | 10.0.15 | MIT (.NET Foundation and Contributors) | NuGet package `tools/net10.0`, `tools/net11.0`, `tools/net48`; Tools (`net10.0`, `net48`) |
 | System.Collections.Immutable, System.Reflection.Metadata, System.Text.Json, System.Text.Encodings.Web, System.IO.Pipelines, Microsoft.Bcl.AsyncInterfaces | 10.0.15 | MIT (.NET Foundation and Contributors) | NuGet package `tools/net48`; Tools (`net48`) |
 | System.Memory 4.6.3, System.Buffers 4.6.1, System.Numerics.Vectors 4.6.1, System.Runtime.CompilerServices.Unsafe 6.1.2, System.Threading.Tasks.Extensions 4.6.3 | (as listed) | MIT (.NET Foundation and Contributors) | NuGet package `tools/net48`; Tools (`net48`) |
-| PolySharp (generated polyfill attributes compiled into the .NET Framework 4.8 builds of `Faml.Compiler.exe` and `x2fmigrate.exe`) | 1.15.0 | MIT (Sergio Pedri) | NuGet package `tools/net48`; Tools (`net48`) |
+| PolySharp (generated polyfill attributes compiled into the .NET Framework 4.8 builds of `Faml.Compiler.exe`, `x2fmigrate.exe` and `x2cc.exe`) | 1.15.0 | MIT (Sergio Pedri) | NuGet package `tools/net48`; Tools (`net48`) |
 
 The .NET libraries above are built from https://github.com/dotnet/dotnet (dotnet/runtime) and https://github.com/dotnet/maintenance-packages. The third-party notices of the .NET libraries (version 10.0.15, as shipped in their NuGet packages) are in [THIRD-PARTY-NOTICES.dotnet.txt](THIRD-PARTY-NOTICES.dotnet.txt).
 

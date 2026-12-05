@@ -28,6 +28,7 @@
     <Project Path="src/QuickLook.Plugin.FAMLViewer/QuickLook.Plugin.FAMLViewer.csproj" />
     <Project Path="src/WPFExtension.FAMLFramework/WPFExtension.FAMLFramework.csproj" />
     <Project Path="src/x2fmigrate/x2fmigrate.csproj" />
+    <Project Path="src/X2CC/X2CC.csproj" />
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/Faml.Sample/Faml.Sample.csproj" />
@@ -40,9 +41,10 @@
   </Folder>
   <Folder Name="/tests/">
     <File Path="tests/run-all.ps1" />
+    <File Path="tests/X2CC/check.ps1" />
     <Project Path="tests/Faml.Benchmark/Faml.Benchmark.csproj" />
     <Project Path="tests/Faml.CSharp73Checks/Faml.CSharp73Checks.csproj" />
-    <Project Path="tests/Faml.FSharpBuilderChecks/Faml.FSharpBuilderChecks.fsproj" />
+    <Project Path="tests/Faml.FSharpChecks/Faml.FSharpChecks.fsproj" />
     <Project Path="tests/Faml.ModernWpfChecks/Faml.ModernWpfChecks.csproj" />
     <Project Path="tests/Faml.RuntimeChecks/Faml.RuntimeChecks.csproj" />
     <!-- Must fail with FAML001 (tests/run-all.ps1 checks the diagnostic): not part of a solution build. -->
