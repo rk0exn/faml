@@ -6,8 +6,9 @@ FAML is a WPF-only prototype that generates UI trees from an XML-based markup at
 
 **FAML is not a complete implementation of WPF XAML.** Unsupported syntax and projects produce errors. Before using it to migrate an existing app, build and test that app.
 
-## v1.5.0 (current source: `1.5.0-beta.3`; latest release: [v1.5.0-beta.2](https://github.com/rk0exn/faml/releases/tag/v1.5.0-beta.2))
+## v1.5.0 (current source: `1.5.0-rc.1`; latest release: [v1.5.0-rc.1](https://github.com/rk0exn/faml/releases/tag/v1.5.0-rc.1))
 
+- **Release candidate (v1.5.0-rc.1):** the features are those of v1.5.0-beta.3. Verification uses only inputs from this repository, and GitHub Actions runs all 14 checks of `tests/run-all.ps1` ([verification](#verification)).
 - **Japanese and English (v1.5.0-beta.3):** the messages of the compiler, the source generator, x2fmigrate, the build, the Visual Studio extension and the QuickLook plugin are available in Japanese and English. Japanese is the default; English is used when the UI language is English ([details](#display-language)). The READMEs are also available in both languages.
 - **Icon (v1.5.0-beta.3):** the VSIX and the NuGet package have a new, simple icon.
 - **Fix (v1.5.0-beta.3):** the .NET Framework 4.8 standalone compiler (`Faml.Compiler.exe` without `--references`) failed with "Metadata image doesn't represent an assembly". DLLs in the framework directory that are not assemblies are now skipped.
@@ -26,7 +27,7 @@ When `WPFExtension.FAMLFramework` is added (including as a transitive reference)
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="WPFExtension.FAMLFramework" Version="1.5.0-beta.3" />
+  <PackageReference Include="WPFExtension.FAMLFramework" Version="1.5.0-rc.1" />
 </ItemGroup>
 ```
 
@@ -105,7 +106,7 @@ To create the package, run `dotnet pack src/WPFExtension.FAMLFramework/WPFExtens
 
 ### FAML tool runtimes and deliverables
 
-Since v1.5.0 there are no editions (N10 / N11 / NGlobal, from v1.2.0 to v1.4.0). The package `WPFExtension.FAMLFramework` (`1.5.0-beta.3`) contains the WPF library (`net10.0-windows`, `net11.0-windows`, `net481`, `net48`) and three sets of FAML tools. It works with WPF on .NET 10 / 11 and .NET Framework 4.8 / 4.8.1.
+Since v1.5.0 there are no editions (N10 / N11 / NGlobal, from v1.2.0 to v1.4.0). The package `WPFExtension.FAMLFramework` (`1.5.0-rc.1`) contains the WPF library (`net10.0-windows`, `net11.0-windows`, `net481`, `net48`) and three sets of FAML tools. It works with WPF on .NET 10 / 11 and .NET Framework 4.8 / 4.8.1.
 
 | `FamlToolDotNetVersion` | Tools (in the package) | Requires | Source generator |
 | --- | --- | --- | --- |
@@ -116,7 +117,7 @@ Since v1.5.0 there are no editions (N10 / N11 / NGlobal, from v1.2.0 to v1.4.0).
 - **Choosing the tools:** set it in the project file (or `Directory.Build.props`, or with `-p:`). With `Auto` (or when not set), a build with the .NET 11 SDK uses `11`, the .NET 10 SDK uses `10`, and without a .NET SDK (old-style projects, SDKs of .NET 9 or earlier) `Framework` is used. If the SDK for the chosen tools is missing, the build fails with an error that explains why. The three sets of tools generate the same code (`tests/Faml.CompilerChecks` checks this for every `.faml` in the repository).
 - **Project template:** "FAML WPF Application" asks for .NET 10 / .NET 11 in a dialog when the project is created (the latest installed SDK is selected by default). The chosen .NET is set as the target framework and as `FamlToolDotNetVersion`.
 - **Deliverables:** distributed through GitHub Releases (VSIX, NuGet package, command-line tools, QuickLook plugin).
-- **Versions:** derived from `FamlReleaseVersion` (`1.5.0`) and `FamlVersionSuffix` (`beta.3`, empty for the final release) in `Directory.Build.props`. The NuGet package is `1.5.0-beta.3`, the assemblies are `1.5.0.0` and the VSIX is `1.5.0.3`. VSIX versions are numeric only, so `beta.N` becomes `1.5.0.N`, `rc.N` becomes `1.5.0.(100+N)` and the final release `1.5.0.1000`, so that later prereleases and the final release can update installed extensions (v1.5.0-beta.1 is `1.5.0`; v1.4.0 is `1.4.0.10` / `.11` / `.100`).
+- **Versions:** derived from `FamlReleaseVersion` (`1.5.0`) and `FamlVersionSuffix` (`rc.1`, empty for the final release) in `Directory.Build.props`. The NuGet package is `1.5.0-rc.1`, the assemblies are `1.5.0.0` and the VSIX is `1.5.0.101`. VSIX versions are numeric only, so `beta.N` becomes `1.5.0.N`, `rc.N` becomes `1.5.0.(100+N)` and the final release `1.5.0.1000`, so that later prereleases and the final release can update installed extensions (v1.5.0-beta.1 is `1.5.0`; v1.4.0 is `1.4.0.10` / `.11` / `.100`).
 - The standalone command-line tools (`Faml.Compiler`, `x2fmigrate`) are distributed as a .NET 10 build (runs on a newer major version if .NET 10 is not installed; `RollForward=Major`) and a .NET Framework 4.8 build.
 - In the source tree, the compiler, the source generator, x2fmigrate and the WPF library are built for both .NET 10 and .NET 11 (only .NET 10 with the .NET 10 SDK), and the compiler and x2fmigrate are also built for .NET Framework 4.8. Tests and samples target the latest .NET the SDK can build (`FamlToolTargetFramework`). Creating the package requires the .NET 11 SDK.
 - Past deliverables: v1.0.0 predates .NET Framework 4.8 support, v1.1.0 is .NET 11 only, v1.2.0 predates asynchronous tree construction, v1.3.0 predates the IntelliSense improvements and the .NET selection, and v1.4.0 predates the automatic XAML upgrade (v1.2.0 to v1.4.0 have deliverables per edition).

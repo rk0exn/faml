@@ -2,6 +2,10 @@
 
 最終更新: 2026-12-05 / 検証環境: Windows 11 Pro (10.0.26300)、.NET SDK 11.0.100、16 論理プロセッサ
 
+## v1.5.0-rc.1 (2026-12-05)
+
+v1.5.0 のリリース候補です。機能は v1.5.0-beta.3 と同じで、NuGet パッケージは `1.5.0-rc.1`、VSIX は `1.5.0.101` です。検証はリポジトリ内の入力だけで行い、`tests/run-all.ps1` の 14 項目が手元と GitHub Actions の両方で合格しています (次節)。
+
 ## NxConsole に依存する検証の撤去 (2026-12-05)
 
 リポジトリにない NxConsole のソースを使う検証 (`Faml.NxConsoleChecks`、`Faml.NxConsoleXamlChecks`、`Faml.Net48Checks`、`Faml.Net481Checks`) を撤去しました。どの環境でも同じ検証を実行できるよう、`tests/run-all.ps1` と GitHub Actions はリポジトリ内の入力だけを使います。`Faml.CSharp73Checks` は、TaskManager とランタイム検証の FAML (5 ファイル) から生成した C# を C# 7.3 で検証するように変更しました。.NET Framework 4.8 / 4.8.1 の WPF は、XAML の自動アップグレードの検証 (`net481`、`net48`)、TaskManager (`net481`)、パッケージの検証 (`net48`、`net481`、旧形式のプロジェクト) で引き続き確認しています。以下の各節の NxConsole による検証結果は、実施時点の記録です。
