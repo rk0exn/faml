@@ -138,6 +138,51 @@ internal static class Program
             Check(hostile2Content != null && !hostile2Content.IsHitTestVisible && hostile2Content.DataContext == null, "hostile property elements: the safe remainder is previewed, isolated from input and data");
             plugin.Cleanup();
 
+            // Colors that name an ICC profile ("ContextColor <uri> ..."): WPF's ColorConverter loads the profile from the
+            // file, share or URL, so previewing the file would reach the network (and send credentials to a share).
+            // Every syntax that converts to a color is checked: attributes, setter values, property elements, text
+            // content and binding fallbacks; the letter case does not matter.
+            string colors = Path.Combine(temp, "ContextColor.faml");
+            File.WriteAllText(colors, @"<Grid @xmlns ""http://schemas.microsoft.com/winfx/2006/xaml/presentation"" @xmlns:x ""http://schemas.microsoft.com/winfx/2006/xaml""
+      Background=""ContextColor \\127.0.0.1\share\attr.icc 1,0,0,0"">
+  <Grid.Resources>
+    <Style x:Key=""s"" TargetType=""Border""><Setter Property=""Background"" Value=""contextcolor http://127.0.0.1:9/setter.icc 1,0,0,0"" /></Style>
+    <SolidColorBrush x:Key=""text"">ContextColor file:///C:/text.icc 1,0,0,0</SolidColorBrush>
+    <Color x:Key=""color"">ContextColor \\127.0.0.1\share\color.icc 1,0,0,0</Color>
+  </Grid.Resources>
+  <StackPanel>
+    <Border Height=""4""><Border.Background><SolidColorBrush Color=""ContextColor \\127.0.0.1\share\element.icc 1,0,0,0"" /></Border.Background></Border>
+    <Border Height=""4""><Border.BorderBrush>ContextColor \\127.0.0.1\share\pe.icc 1,0,0,0</Border.BorderBrush></Border>
+    <Border Height=""4"" Background=""{Binding Missing, FallbackValue='ContextColor \\127.0.0.1\share\fallback.icc 1,0,0,0'}"" />
+    <TextBlock Text=""ContextColor in a string is kept"" Foreground=""#FF202020"" />
+  </StackPanel>
+</Grid>");
+            var colorsPanel = Open(plugin, colors, out _);
+            var colorsResult = PreviewBuilderProbe(colors);
+            Check(colorsResult.Xaml.IndexOf(".icc", StringComparison.OrdinalIgnoreCase) < 0, "ContextColor profiles (attribute, setter, property element, text, fallback) are removed");
+            Check(colorsResult.Removed.Count(r => r.Contains("ContextColor")) >= 7, "each removed ContextColor is reported");
+            Check(colorsResult.Xaml.Contains("#FF202020"), "ordinary colors are kept next to removed ContextColor values");
+            Check(colorsResult.Xaml.Contains("ContextColor in a string is kept"), "text that stays text (string properties) may contain the word ContextColor");
+            Check(((ContentControl)colorsPanel.FindName("PreviewHost")).Content != null, "the document is previewed without its ContextColor values");
+            plugin.Cleanup();
+
+            // Markup extensions written with prefixes that are not ASCII letters (XML names allow far more), mapped to the
+            // XAML or WPF namespace: the extension allowlist applies to them too. Format items ({0:N0}) stay.
+            string prefixes = Path.Combine(temp, "Prefixes.faml");
+            // (FAML's @xmlns takes ASCII prefixes; plain xmlns attributes pass through the conversion with any prefix.)
+            File.WriteAllText(prefixes, "<StackPanel @xmlns \"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:é=\"http://schemas.microsoft.com/winfx/2006/xaml\" xmlns:λ=\"http://schemas.microsoft.com/winfx/2006/xaml\" xmlns:д=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\">\r\n"
+                + "  <TextBlock Name=\"a\" Text=\"{é:Static SystemParameters.PrimaryScreenWidth}\" />\r\n"
+                + "  <ContentControl Content=\"{λ:Reference a}\" />\r\n"
+                + "  <TextBlock Tag=\"{д:ThemeDictionary PresentationFramework.Aero2}\" />\r\n"
+                + "  <TextBlock Text=\"{Binding Path=(д:Grid.Row), RelativeSource={RelativeSource Self}, StringFormat='{}{0:N0} rows'}\" />\r\n"
+                + "</StackPanel>\r\n", new System.Text.UTF8Encoding(false));
+            var prefixesResult = PreviewBuilderProbe(prefixes);
+            foreach (var forbidden in new[] { "Static ", "Reference ", "ThemeDictionary " })
+                Check(!prefixesResult.Xaml.Contains(forbidden), $"non-ASCII prefixes: '{forbidden.Trim()}' removed");
+            Check(prefixesResult.Xaml.Contains("{}{0:N0} rows"), "non-ASCII prefixes: a binding with a format item is kept");
+            Check(((ContentControl)Open(plugin, prefixes, out _).FindName("PreviewHost")).Content != null, "non-ASCII prefixes: the remainder is previewed");
+            plugin.Cleanup();
+
             // A document nested beyond the depth limit is not previewed (no stack overflow), and the reason is shown.
             string deep = Path.Combine(temp, "Deep.faml");
             File.WriteAllText(deep, "<Grid @xmlns \"http://schemas.microsoft.com/winfx/2006/xaml/presentation\">"

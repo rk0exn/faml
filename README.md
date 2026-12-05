@@ -6,8 +6,9 @@ FAML は WPF 専用の、XML 系マークアップから UI ツリーをビル�
 
 **WPF の XAML の機能を完全に実装したものではありません。** 未対応の構文やプロジェクトはエラーになります。既存アプリの移行に使用する前に、そのアプリのビルドと動作の検証が必要です。
 
-## v1.5.0 (現在のソース: `1.5.0-rc.1`。最新のリリース: [v1.5.0-rc.1](https://github.com/rk0exn/faml/releases/tag/v1.5.0-rc.1))
+## v1.5.0 (現在のソース: `1.5.0-rc.2`。最新のリリース: [v1.5.0-rc.2](https://github.com/rk0exn/faml/releases/tag/v1.5.0-rc.2))
 
+- **脆弱性の修正 (v1.5.0-rc.2):** QuickLook プラグインのプレビューの安全性の確認に 2 件の欠陥があり、細工した `.faml` をプレビューするだけで外部への接続が起きる場合がありました。色の値 `ContextColor <URI> …` (色プロファイルの読み込み。UNC パスでは Windows の資格情報が送られる) と、ASCII 以外の文字のプレフィックスで書いたマークアップ拡張 (`{é:Static …}` など、許可していない拡張の実行) を取り除くようにしました。QuickLook プラグインを使用している場合は更新してください ([詳細](src/QuickLook.Plugin.FAMLViewer/README.md#プレビューの安全性))。
 - **リリース候補 (v1.5.0-rc.1):** 機能は v1.5.0-beta.3 と同じです。検証はリポジトリ内の入力だけで行い、GitHub Actions で `tests/run-all.ps1` の全 14 項目を実行します ([検証](#検証))。
 - **日本語と英語 (v1.5.0-beta.3):** コンパイラー、ソースジェネレーター、x2fmigrate、ビルド、Visual Studio 拡張機能、QuickLook プラグインのメッセージを日本語と英語で表示します。既定は日本語で、UI の言語が英語の場合は英語になります ([詳細](#表示言語))。README も日本語版と英語版を用意しました。
 - **アイコン (v1.5.0-beta.3):** VSIX と NuGet パッケージに、新しいシンプルなアイコンを付けました。
@@ -27,7 +28,7 @@ FAML は WPF 専用の、XML 系マークアップから UI ツリーをビル�
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="WPFExtension.FAMLFramework" Version="1.5.0-rc.1" />
+  <PackageReference Include="WPFExtension.FAMLFramework" Version="1.5.0-rc.2" />
 </ItemGroup>
 ```
 
@@ -106,7 +107,7 @@ WPF バックエンドは特定のライブラリに依存しない汎用の規�
 
 ### FAML のツールの .NET と配布物
 
-v1.5.0 から版の区分 (v1.2.0 から v1.4.0 までの N10 / N11 / NGlobal) はありません。パッケージ `WPFExtension.FAMLFramework` (`1.5.0-rc.1`) は、WPF ライブラリー (`net10.0-windows`、`net11.0-windows`、`net481`、`net48`) と、3 種類の FAML のツールを含みます。.NET 10 / 11 と .NET Framework 4.8 / 4.8.1 の WPF に使えます。
+v1.5.0 から版の区分 (v1.2.0 から v1.4.0 までの N10 / N11 / NGlobal) はありません。パッケージ `WPFExtension.FAMLFramework` (`1.5.0-rc.2`) は、WPF ライブラリー (`net10.0-windows`、`net11.0-windows`、`net481`、`net48`) と、3 種類の FAML のツールを含みます。.NET 10 / 11 と .NET Framework 4.8 / 4.8.1 の WPF に使えます。
 
 | `FamlToolDotNetVersion` | ツール (パッケージ内) | 必要なもの | ソースジェネレーター |
 | --- | --- | --- | --- |
@@ -117,7 +118,7 @@ v1.5.0 から版の区分 (v1.2.0 から v1.4.0 までの N10 / N11 / NGlobal) �
 - **ツールの選択:** プロジェクト ファイル (または `Directory.Build.props`、`-p:`) で指定します。`Auto` (または未指定) では、.NET 11 SDK でビルドすると `11`、.NET 10 SDK では `10`、.NET SDK がない場合 (旧形式のプロジェクト、.NET 9 以前の SDK) は `Framework` を使用します。選択したツールの SDK がない場合は、理由を示すビルド エラーになります。3 種類のツールは同じコードを生成します (`tests/Faml.CompilerChecks` で、リポジトリのすべての `.faml` について確認しています)。
 - **プロジェクト テンプレート:** 「FAML WPF Application」は、作成時のダイアログで .NET 10 / .NET 11 を選択します (インストール済みの最新の SDK を既定で選択)。選択した .NET をターゲット フレームワークと `FamlToolDotNetVersion` に設定します。
 - **配布物:** GitHub の Releases で配布します (VSIX、NuGet パッケージ、コマンドライン ツール、QuickLook プラグイン)。
-- **バージョン:** `Directory.Build.props` の `FamlReleaseVersion` (`1.5.0`) と `FamlVersionSuffix` (`rc.1`、正式版では空) から決まります。NuGet パッケージは `1.5.0-rc.1`、アセンブリは `1.5.0.0`、VSIX は `1.5.0.101` です。VSIX のバージョンは数字だけなので、`beta.N` は `1.5.0.N`、`rc.N` は `1.5.0.(100+N)`、正式版は `1.5.0.1000` とし、後のプレリリースと正式版がインストール済みの拡張機能 (v1.5.0-beta.1 は `1.5.0`、v1.4.0 は `1.4.0.10` / `.11` / `.100`) を更新できるようにしています。
+- **バージョン:** `Directory.Build.props` の `FamlReleaseVersion` (`1.5.0`) と `FamlVersionSuffix` (`rc.2`、正式版では空) から決まります。NuGet パッケージは `1.5.0-rc.2`、アセンブリは `1.5.0.0`、VSIX は `1.5.0.102` です。VSIX のバージョンは数字だけなので、`beta.N` は `1.5.0.N`、`rc.N` は `1.5.0.(100+N)`、正式版は `1.5.0.1000` とし、後のプレリリースと正式版がインストール済みの拡張機能 (v1.5.0-beta.1 は `1.5.0`、v1.4.0 は `1.4.0.10` / `.11` / `.100`) を更新できるようにしています。
 - 単体のコマンドライン ツール (`Faml.Compiler`、`x2fmigrate`) は、.NET 10 版 (.NET 10 がなければ新しいメジャー バージョンで実行。`RollForward=Major`) と .NET Framework 4.8 版を配布します。
 - ソースツリーでは、コンパイラー、ソースジェネレーター、x2fmigrate、WPF ライブラリーは .NET 10 版と .NET 11 版の両方を (.NET 10 SDK では .NET 10 版のみを) ビルドし、コンパイラーと x2fmigrate は .NET Framework 4.8 版もビルドします。テストとサンプルは、SDK がビルドできる最新の .NET を対象にします (`FamlToolTargetFramework`)。パッケージの作成には .NET 11 SDK が必要です。
 - 過去の配布物: v1.0.0 は .NET Framework 4.8 対応前、v1.1.0 は .NET 11 版のみ、v1.2.0 は非同期ツリー構築の導入前、v1.3.0 は IntelliSense の強化と .NET の選択の導入前、v1.4.0 は XAML の自動アップグレードの導入前です (v1.2.0 から v1.4.0 までは版ごとの配布物)。

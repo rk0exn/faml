@@ -27,8 +27,8 @@ QuickLook はダウンロードしたファイルを含め、あらゆるファ�
 | --- | --- |
 | 許可した WPF の表示用の型以外の型 | `ObjectDataProvider`、`XmlDataProvider`、`Window`、`Frame`、`WebBrowser`、`MediaElement`、`SoundPlayerAction`、`FrameworkElementFactory` (と `*.VisualTree`)、イベントで開始するアニメーション (`EventTrigger`、`BeginStoryboard`、`Storyboard`)、独自の (`clr-namespace` の) 型。表示用のコンテナー (パネル、デコレーター、コンテンツ コントロールと項目コントロール、テキスト) の中の独自の型は名前付きの枠で表示し、それ以外の場所では取り除きます。 |
 | コードに関わる指令とイベント | `x:Class`、`x:Code`、`x:XData`、`x:Static`、`EventSetter`、イベント ハンドラーの属性 (`Click="..."`)。 |
-| 場所の指定 | `Source`、`ImageSource`、`NavigateUri`、`FontUri`、`Icon`、URI・ファイル・UNC の値、フォント ファイルとカーソル ファイルの参照。属性、プロパティ要素 (`<Image.Source>`)、テキスト内容 (`<FontFamily>\\server\share\#Font</FontFamily>`)、Setter の値 (Setter が指定するプロパティの型で判定) のいずれの書き方でも取り除きます。 |
-| マークアップ拡張 | `Binding` (`Source` / `Converter` なし)、`TemplateBinding`、`StaticResource`、`DynamicResource`、`RelativeSource`、`x:Null`、`x:Type` (許可した WPF の型のみ。`TargetType` と `DataType` でも同様) 以外のすべて。 |
+| 場所の指定 | `Source`、`ImageSource`、`NavigateUri`、`FontUri`、`Icon`、URI・ファイル・UNC の値、フォント ファイルとカーソル ファイルの参照、色プロファイルの参照 (`ContextColor <URI> …`。色やブラシの値、Binding の `FallbackValue` を含む)。属性、プロパティ要素 (`<Image.Source>`)、テキスト内容 (`<FontFamily>\\server\share\#Font</FontFamily>`)、Setter の値 (Setter が指定するプロパティの型で判定) のいずれの書き方でも取り除きます。 |
+| マークアップ拡張 | `Binding` (`Source` / `Converter` なし)、`TemplateBinding`、`StaticResource`、`DynamicResource`、`RelativeSource`、`x:Null`、`x:Type` (許可した WPF の型のみ。`TargetType` と `DataType` でも同様) 以外のすべて。プレフィックスに ASCII 以外の文字を使う書き方 (`{é:Static …}`) も同様に判定します。 |
 | プレビューの外への参照 | `FindAncestor` / `AncestorType` を使う Binding、`Parent` を経由するパス、ドキュメントで定義していない名前の `ElementName`、安全なモードを持たない `<RelativeSource>` 要素。 |
 | ポップアップ | `IsOpen`、`IsDropDownOpen`、`IsSubmenuOpen` (Setter を含む)。 |
 | 名前空間 | WPF のプレゼンテーションと XAML の名前空間以外のすべて (`XamlReader` がアセンブリを読み込まないようにするため)。 |

@@ -107,16 +107,21 @@ namespace QuickLook.Plugin.FAMLViewer
         };
 
         private static readonly Lazy<Dictionary<string, Type>> Types = new Lazy<Dictionary<string, Type>>(LoadTypes);
-        private static readonly Regex Extension = new Regex(@"\{\s*(?<name>[A-Za-z_][\w]*(?::[A-Za-z_][\w]*)?)", RegexOptions.CultureInvariant);
+        // The whole name after each "{", whatever its characters: XML names and prefixes may use far more than ASCII
+        // letters ("{é:Static ...}" with é mapped to the XAML namespace), and anything not allowed is refused. A name
+        // never starts with a digit, which leaves format items ("{}{0:N0}") alone.
+        private static readonly Regex Extension = new Regex(@"\{\s*(?<name>[^\s{}=,\d][^\s{}=,]*)", RegexOptions.CultureInvariant);
         private static readonly Regex UnsafeBindingOption = new Regex(@"(?<![\w.])(Converter|ConverterParameter|ConverterCulture|Source|XPath|AsyncState|BindsDirectlyToSource)\s*=", RegexOptions.CultureInvariant);
         private static readonly Regex LocationText = new Regex(@"^\s*(?:[A-Za-z][A-Za-z0-9+.\-]*:|\\\\|//)|\\", RegexOptions.CultureInvariant);
-        private static readonly Regex OutsideBinding = new Regex(@"AncestorType|FindAncestor", RegexOptions.CultureInvariant);
+        private static readonly Regex ContextColorText = new Regex(@"ContextColor", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+        private static readonly Regex OutsideBinding =new Regex(@"AncestorType|FindAncestor", RegexOptions.CultureInvariant);
         // Property paths that climb out of the previewed tree (Parent, VisualParent, LogicalParent, .TemplatedParent).
         private static readonly Regex ParentPath = new Regex(@"(?<![\w])(?:Parent|VisualParent|LogicalParent)(?![\w])|\.TemplatedParent(?![\w])", RegexOptions.CultureInvariant);
         private static readonly Regex RelativeSourceText = new Regex(@"\{RelativeSource[^{}]*\}|RelativeSource\s*[:=]\s*\w+", RegexOptions.CultureInvariant);
         private static readonly Regex ElementNameOption = new Regex(@"(?<![\w.])ElementName\s*=\s*(?<name>[^,{}\s]+)", RegexOptions.CultureInvariant);
         private static readonly Regex TypeExtension = new Regex(@"\{x:Type\s+(?:TypeName\s*=\s*)?(?<type>[^{}\s]+)\s*\}", RegexOptions.CultureInvariant);
-        private static readonly Regex PrefixedName = new Regex(@"(?<![\w.])(?<prefix>[A-Za-z_][\w.\-]*):(?<name>[A-Za-z_][\w.]*)", RegexOptions.CultureInvariant);
+        // prefix:Name in a value; like Extension, any character an XML name may contain (not only ASCII letters).
+        private static readonly Regex PrefixedName = new Regex(@"(?<![\w.])(?<prefix>[^\s\d{}()\[\]=,:;'""./\\<>-][^\s{}()\[\]=,:;'""/\\<>]*):(?<name>[^\s\d{}()\[\]=,:;'""./\\<>-][^\s{}()\[\]=,:;'""/\\<>]*)", RegexOptions.CultureInvariant);
 
         private static Dictionary<string, Type> LoadTypes()
         {
@@ -424,6 +429,11 @@ namespace QuickLook.Plugin.FAMLViewer
         private static string CheckValue(XElement element, string property, Type propertyType, string value, bool typed)
         {
             string trimmed = value.Trim();
+            // Colors (and brushes, setter values, binding fallbacks converted to them) may name an ICC profile file or URL:
+            // "ContextColor \\server\share\p.icc 1,0,0,0" loads it. Only text that stays text (string and object properties)
+            // is kept; any other or unknown type may convert it to a color.
+            bool staysText = typed && (propertyType == typeof(string) || propertyType == typeof(object));
+            if (!staysText && ContextColorText.IsMatch(trimmed)) return L("外部の色プロファイルの参照 (ContextColor)", "reference to an external color profile (ContextColor)");
             if (trimmed.StartsWith("{", StringComparison.Ordinal) && !trimmed.StartsWith("{}", StringComparison.Ordinal))
             {
                 foreach (Match m in Extension.Matches(trimmed))
