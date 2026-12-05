@@ -1,8 +1,9 @@
 # Runs the FAML regression checks. The repository's test applications target the newest .NET the SDK builds
 # (FamlToolTargetFramework); the package check also builds projects with only one .NET SDK (10 or 11) at a time.
 #   -LogDirectory <dir>   also writes each check's full output to <dir>\<check>.log (CI uploads them)
+#   -ExcludeNxConsole     leaves out the checks that compile the NxConsole sources (not in this repository; CI passes it)
 # On GitHub Actions the results are also written to the job summary ($env:GITHUB_STEP_SUMMARY).
-param([switch]$SkipPackageCheck, [string]$LogDirectory)
+param([switch]$SkipPackageCheck, [string]$LogDirectory, [switch]$ExcludeNxConsole)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $results = [ordered]@{}
@@ -27,6 +28,7 @@ foreach ($configuration in 'Debug', 'Release') {
 
 foreach ($test in 'Faml.XamlSyntaxChecks', 'Faml.RuntimeChecks', 'Faml.WpfLiteralChecks', 'Faml.CSharp73Checks', 'Faml.ModernWpfChecks',
                   'Faml.WebView2Checks', 'Faml.NxConsoleChecks', 'Faml.NxConsoleXamlChecks', 'Faml.FSharpBuilderChecks', 'Faml.Net48Checks', 'Faml.Net481Checks') {
+    if ($ExcludeNxConsole -and $test -in $nxConsoleTests) { continue }
     $project = Get-ChildItem (Join-Path $root "tests\$test") -Filter '*.?sproj' | Select-Object -First 1
     # These compile the original NxConsole sources (not in this repository): set NxConsoleSourceDir to their folder.
     # (Path.Combine, not Join-Path: the default S: drive may not exist, e.g. on CI runners.)

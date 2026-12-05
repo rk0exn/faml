@@ -216,12 +216,12 @@ src/x2fmigrate/bin/Release/net10.0/x2fmigrate.exe C:\path\App.csproj --output C:
 
 GitHub Actions ([`.github/workflows/verify.yml`](.github/workflows/verify.yml)) が、`main` への push、プル リクエスト、`v*` タグ、手動実行のたびに、Windows Server 2025 (Visual Studio 2026) のランナーで次を実行します。
 
-- **Regression checks:** `tests/run-all.ps1` の全検証 (パッケージの検証を含む)。結果はジョブの概要に表として表示し、各検証の出力は成果物 `check-logs` に保存します。NxConsole のソースと QuickLook を使う検証は、ランナーにないため SKIP になります。
+- **Regression checks:** `tests/run-all.ps1 -ExcludeNxConsole` の検証 (パッケージの検証を含む)。結果はジョブの概要に表として表示し、各検証の出力は成果物 `check-logs` に保存します。NxConsole のソースを使う 5 項目 (C# 7.3、NxConsole ×2、.NET Framework 4.8 / 4.8.1) は実行しません。QuickLook の検証は、ランナーに QuickLook がないため実行を省略します。
 - **Build deliverables:** NuGet パッケージ、VSIX、コマンドライン ツールをビルドし、バージョン (`FamlPackageVersion`、`FamlVsixVersion`) を確認して、SHA-256 とともに成果物 `faml-<バージョン>` として保存します。リリースは作成しません。
 
 ローカルでは次のとおり実行します。
 
-- `pwsh -NoProfile -File tests/run-all.ps1` (以下の検証を一括実行。`-SkipPackageCheck` でパッケージの検証を省略)
+- `pwsh -NoProfile -File tests/run-all.ps1` (以下の検証を一括実行。`-SkipPackageCheck` でパッケージの検証を、`-ExcludeNxConsole` で NxConsole のソースを使う検証を省略)
 - `pwsh -NoProfile -File tests/Faml.PackageChecks/check.ps1` (パッケージ、テンプレートのプロジェクト、通常の WPF プロジェクトを、.NET 10 SDK と .NET 11 SDK のそれぞれだけでビルドして実行)
 - `dotnet build tests/Faml.XamlUpgradeChecks -c Release` の後に `bin/Release/<TFM>/XamlUpgradeChecks.exe` (通常の WPF の XAML の自動アップグレード。.NET と .NET Framework 4.8.1)
 - `dotnet run --project tests/Faml.RuntimeChecks/Faml.RuntimeChecks.csproj -c Release`

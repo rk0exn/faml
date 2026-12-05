@@ -1,7 +1,8 @@
 # Verification of FAML on GitHub-hosted Windows runners (WPF needs Windows; windows-2025 has Visual Studio 2026).
-#   verify: every regression check of tests/run-all.ps1, including the package check (template and ordinary WPF
-#           projects built with only the .NET 10 SDK, only the .NET 11 SDK, and Visual Studio MSBuild). Checks that need
-#           local inputs (NxConsole sources, an installed QuickLook) are reported as skipped.
+#   verify: the regression checks of tests/run-all.ps1, including the package check (template and ordinary WPF
+#           projects built with only the .NET 10 SDK, only the .NET 11 SDK, and Visual Studio MSBuild). The checks that
+#           compile the NxConsole sources (not in this repository) are left out; the QuickLook check, which needs an
+#           installed QuickLook, skips itself.
 #   build:  the deliverables (NuGet package, VSIX, command-line tools) as workflow artifacts. Nothing is released.
 name: Verify
 
@@ -65,7 +66,7 @@ jobs:
 
       - name: Run all checks
         shell: pwsh
-        run: ./tests/run-all.ps1 -LogDirectory "${{ runner.temp }}/faml-logs"
+        run: ./tests/run-all.ps1 -ExcludeNxConsole -LogDirectory "${{ runner.temp }}/faml-logs"
 
       - name: Upload check logs
         if: always()

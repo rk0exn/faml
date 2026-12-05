@@ -216,12 +216,12 @@ Unlike the automatic upgrade at build time, this creates `.faml` sources. It lea
 
 GitHub Actions ([`.github/workflows/verify.yml`](.github/workflows/verify.yml)) runs the following on a Windows Server 2025 (Visual Studio 2026) runner for every push to `main`, pull request, `v*` tag and manual run.
 
-- **Regression checks:** all checks of `tests/run-all.ps1` (including the package checks). The results are shown as a table in the job summary, and each check's output is saved in the `check-logs` artifact. Checks that use the NxConsole sources or QuickLook are reported as SKIP, because the runner does not have them.
+- **Regression checks:** the checks of `tests/run-all.ps1 -ExcludeNxConsole` (including the package checks). The results are shown as a table in the job summary, and each check's output is saved in the `check-logs` artifact. The 5 checks that use the NxConsole sources (C# 7.3, NxConsole ×2, .NET Framework 4.8 / 4.8.1) are not run. The QuickLook check skips itself, because the runner does not have QuickLook.
 - **Build deliverables:** builds the NuGet package, the VSIX and the command-line tools, checks the versions (`FamlPackageVersion`, `FamlVsixVersion`), and saves them with their SHA-256 hashes as the `faml-<version>` artifact. No release is created.
 
 To run them locally:
 
-- `pwsh -NoProfile -File tests/run-all.ps1` (runs the checks below in one go; `-SkipPackageCheck` skips the package checks)
+- `pwsh -NoProfile -File tests/run-all.ps1` (runs the checks below in one go; `-SkipPackageCheck` skips the package checks, `-ExcludeNxConsole` the checks that use the NxConsole sources)
 - `pwsh -NoProfile -File tests/Faml.PackageChecks/check.ps1` (builds and runs the package, the template project and a regular WPF project with the .NET 10 SDK only and with the .NET 11 SDK only)
 - `dotnet build tests/Faml.XamlUpgradeChecks -c Release`, then `bin/Release/<TFM>/XamlUpgradeChecks.exe` (automatic XAML upgrade of a regular WPF project; .NET and .NET Framework 4.8.1)
 - `dotnet run --project tests/Faml.RuntimeChecks/Faml.RuntimeChecks.csproj -c Release`
