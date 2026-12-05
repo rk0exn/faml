@@ -28,7 +28,15 @@ if ($LASTEXITCODE -ne 0 -or !(Test-Path (Join-Path $feed "WPFExtension.FAMLFrame
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = [IO.Compression.ZipFile]::OpenRead((Join-Path $feed "WPFExtension.FAMLFramework.$version.nupkg"))
 $entries = $zip.Entries | ForEach-Object FullName
+$nuspec = [IO.StreamReader]::new(($zip.Entries | Where-Object FullName -like '*.nuspec').Open()).ReadToEnd()
 $zip.Dispose()
+# The author of the package and of its assemblies (Directory.Build.props).
+if ($nuspec -notmatch '<authors>rk0exn</authors>') { throw "Package ${version}: the authors are not rk0exn." }
+$expanded = Join-Path $work 'nupkg'
+Expand-Archive (Join-Path $feed "WPFExtension.FAMLFramework.$version.nupkg") $expanded -Force
+$foreign = Get-ChildItem $expanded -Recurse -Include 'WPFExtension.FAMLFramework.dll', 'Faml.Compiler.dll', 'Faml.Compiler.exe', 'Faml.Generator.dll', 'x2fmigrate.dll', 'x2fmigrate.exe' |
+    Where-Object { $_.VersionInfo.CompanyName -ne 'rk0exn' -or $_.VersionInfo.LegalCopyright -notmatch 'rk0exn' }
+if ($foreign) { throw "Package ${version}: assemblies without the author rk0exn: $(($foreign | ForEach-Object { $_.FullName.Substring($expanded.Length + 1) }) -join ', ')" }
 foreach ($n in '10', '11') {
     $hasLib = [bool]($entries -like "lib/net$n.0-windows*/WPFExtension.FAMLFramework.dll")
     $missing = @('Faml.Compiler.dll', 'Faml.Generator.dll', 'x2fmigrate.dll', 'x2fmigrate.runtimeconfig.json', 'System.Reflection.MetadataLoadContext.dll') | Where-Object { $entries -notcontains "tools/net$n.0/$_" }

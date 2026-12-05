@@ -130,6 +130,7 @@ jobs:
           $zip = [IO.Compression.ZipFile]::OpenRead((Resolve-Path "$out/vsix/Faml.VisualStudio.vsix"))
           $manifest = [IO.StreamReader]::new(($zip.Entries | Where-Object FullName -eq 'extension.vsixmanifest').Open()).ReadToEnd(); $zip.Dispose()
           if ($manifest -notmatch "Version=`"$([regex]::Escape($vsixVersion))`"") { throw "The VSIX is not version $vsixVersion." }
+          if ($manifest -notmatch 'Publisher="rk0exn"') { throw 'The VSIX publisher is not rk0exn.' }
           Get-ChildItem $out -Recurse -File | ForEach-Object { '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.FullName.Substring($out.Length + 1).Replace('\', '/') } |
             Set-Content "$out/SHA256SUMS.txt" -Encoding utf8
           "### FAML $version (VSIX $vsixVersion)`n" + '```' + "`n" + (Get-Content "$out/SHA256SUMS.txt" -Raw) + '```' | Add-Content $env:GITHUB_STEP_SUMMARY -Encoding utf8

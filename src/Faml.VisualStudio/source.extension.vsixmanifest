@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
   <Metadata>
-    <Identity Id="Faml.VisualStudio.7b9b500a-3c73-45a8-b575-12a2cb706d06" Version="|%CurrentProject%;FamlGetVsixVersion|" Language="ja-JP" Publisher="FAML" />
+    <Identity Id="Faml.VisualStudio.7b9b500a-3c73-45a8-b575-12a2cb706d06" Version="|%CurrentProject%;FamlGetVsixVersion|" Language="ja-JP" Publisher="rk0exn" />
     <DisplayName>FAML Tools</DisplayName>
     <Description xml:space="preserve">WPF 用の FAML エディター: FAML の構文の色分けと診断、Visual Studio の XAML デザイナーでのライブ プレビュー (FAML は内部で XAML に変換されます)、.faml ファイルでの WPF IntelliSense、FAML WPF プロジェクト テンプレート。英語の Visual Studio では英語で表示されます。</Description>
     <Icon>Resources\faml-icon-128.png</Icon>

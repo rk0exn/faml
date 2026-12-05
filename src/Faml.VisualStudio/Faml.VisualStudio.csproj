@@ -4,7 +4,7 @@
     language service (preview and IntelliSense), adds "Convert to XAML-compatible syntax", and ships
     WPF project templates together with the FAML NuGet packages they reference.
     Build with Visual Studio MSBuild:  msbuild src/Faml.VisualStudio/Faml.VisualStudio.csproj -restore -p:Configuration=Release
-    The VSIX version is FamlVsixVersion (Directory.Build.props: 1.5.0.102 for 1.5.0-rc.2); it bundles the WPFExtension.FAMLFramework package of
+    The VSIX version is FamlVsixVersion (Directory.Build.props: 1.5.0.121 for 1.5.0-rc.2.1); it bundles the WPFExtension.FAMLFramework package of
     that version. The template's target framework (net10.0-windows or net11.0-windows) is chosen in the template wizard.
   -->
   <PropertyGroup>
@@ -107,6 +107,6 @@
 
   <!-- VSIX Identity Version (source.extension.vsixmanifest): FamlVsixVersion (numeric; see Directory.Build.props). -->
   <Target Name="FamlGetVsixVersion" Returns="$(FamlVsixVersion)">
-    <Error Condition="'$(FamlVsixVersion)' == ''" Text="FamlVersionSuffix '$(FamlVersionSuffix)' has no VSIX version: use beta.N, rc.N or nothing (the final release)." />
+    <Error Condition="'$(FamlVsixVersion)' == ''" Text="FamlVersionSuffix '$(FamlVersionSuffix)' has no VSIX version: use beta.N, rc.N, rc.N.M (M = 0-9) or nothing (the final release)." />
   </Target>
 </Project>
