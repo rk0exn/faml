@@ -23,6 +23,7 @@ TestResults/
 *.rsuser
 .idea/
 .vscode/
+.claude/
 
 # Local working notes (agent instructions, interim reports)
 AGENTS.md
