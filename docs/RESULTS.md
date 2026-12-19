@@ -4,7 +4,11 @@
 
 ## v1.6.0: 正式リリース (2026-12-19)
 
-v1.6.0 の正式版です。機能は v1.6.0-beta.1 と同じで、NuGet パッケージは `1.6.0`、VSIX は `1.6.0.1000` (v1.6.0-beta.1 の `1.6.0.1` と v1.5.0 の `1.5.0.1000` を更新) です。安定版として `main` ブランチに含め、GitHub の Releases の最新版 (Latest) にしました。検証は v1.6.0-beta.1 と同じ `tests/run-all.ps1` の全 15 項目で、ローカルと GitHub Actions の両方で成功しています。
+v1.6.0 の正式版です。機能は v1.6.0-beta.1 と同じで、NuGet パッケージは `1.6.0`、VSIX は `1.6.0.1000` (v1.6.0-beta.1 の `1.6.0.1` と v1.5.0 の `1.5.0.1000` を更新) です。安定版として `main` ブランチに含め、GitHub の Releases の最新版 (Latest) にしました。
+
+**セキュリティ更新。** リリースのビルドで NuGet が `System.Text.Json` 10.0.15 の既知の脆弱性 (NU1903) を報告しました。v1.6.0-beta.1 の公開後 (2026-12-10、12-11) に発表された .NET のサービス拒否の脆弱性 2 件 (CVE-2026-128145 / GHSA-jhxf-6qff-p2jg、CVE-2026-136570 / GHSA-mr7c-36pq-2g89。深刻度は高、修正版は 10.0.16 / 11.0.1) です。配布物では、.NET Framework 4.8 版のツール (`x2fmigrate.exe`、`x2cc.exe`) が同梱する `System.Text.Json` が対象でした。.NET の 10.0.15 のパッケージの参照をすべて 10.0.16 に更新し (ツールの推移的な依存関係もすべて 10.0.16)、`THIRD-PARTY-NOTICES.dotnet.txt` を 10.0.16 のパッケージの通知 (ICU の通知が追加) に更新しました。`dotnet list package --vulnerable --include-transitive` では、残るのは Visual Studio 拡張機能のビルド時だけの参照 (Visual Studio SDK の推移的な `System.Text.Json` 10.0.10。VSIX には含まれない) だけです。
+
+検証は v1.6.0-beta.1 と同じ `tests/run-all.ps1` の全 15 項目で、ローカルと GitHub Actions の両方で成功しています。
 
 ## v1.6.0-beta.1: F# の完全対応と X2CC (2026-12-05)
 

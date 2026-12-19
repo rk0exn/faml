@@ -27,6 +27,6 @@
   </ItemGroup>
   <ItemGroup>
     <!-- Reads the reference assemblies' metadata (types, members, attributes) without loading them for execution. -->
-    <PackageReference Include="System.Reflection.MetadataLoadContext" Version="10.0.15" />
+    <PackageReference Include="System.Reflection.MetadataLoadContext" Version="10.0.16" />
   </ItemGroup>
 </Project>

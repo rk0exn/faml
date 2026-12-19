@@ -19,11 +19,11 @@
   <ItemGroup>
     <Compile Include="../Faml.Compiler/*.cs" Exclude="../Faml.Compiler/Program.cs" Link="Compiler/%(Filename)%(Extension)" />
     <Compile Include="../x2fmigrate/Portable.cs" Link="Shared/Portable.cs" />
-    <PackageReference Include="System.Reflection.MetadataLoadContext" Version="10.0.15" />
+    <PackageReference Include="System.Reflection.MetadataLoadContext" Version="10.0.16" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
     <PackageReference Include="PolySharp" Version="1.15.0" PrivateAssets="all" />
     <Compile Include="../Faml.Compiler/NetFramework/*.cs" Link="Compiler/NetFramework/%(Filename)%(Extension)" />
-    <PackageReference Include="System.Text.Json" Version="10.0.15" />
+    <PackageReference Include="System.Text.Json" Version="10.0.16" />
   </ItemGroup>
 </Project>

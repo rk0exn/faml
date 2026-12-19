@@ -8,8 +8,9 @@ FAML は WPF 専用の、XML 系マークアップから UI ツリーをビル�
 
 ## v1.6.0 (最新の安定版: [v1.6.0](https://github.com/rk0exn/faml/releases/tag/v1.6.0))
 
-v1.6.0 の正式版です。機能は v1.6.0-beta.1 と同じです。`main` ブランチは安定版のリリースだけを含み、プレリリースは `dev` ブランチで開発して GitHub の Releases でプレリリースとして配布します。
+v1.6.0 の正式版です。機能は v1.6.0-beta.1 と同じで、依存関係のセキュリティ更新を含みます。`main` ブランチは安定版のリリースだけを含み、プレリリースは `dev` ブランチで開発して GitHub の Releases でプレリリースとして配布します。
 
+- **セキュリティ更新 (v1.6.0):** ツールが使う .NET のライブラリー (`System.Text.Json`、`System.Reflection.MetadataLoadContext` など) を 10.0.15 から 10.0.16 に更新しました。v1.6.0-beta.1 の公開後に発表された .NET のサービス拒否の脆弱性 ([CVE-2026-128145](https://github.com/advisories/GHSA-jhxf-6qff-p2jg)、[CVE-2026-136570](https://github.com/advisories/GHSA-mr7c-36pq-2g89)。いずれも深刻度は高) の修正で、.NET Framework 4.8 版のツール (`x2fmigrate.exe`、`x2cc.exe`) が同梱する `System.Text.Json` が対象でした。.NET 10 / 11 版のツールはインストールされている .NET ランタイムのライブラリーを使うため、.NET 10.0.16 / 11.0.1 以降への更新を推奨します。
 - **F# の完全対応 (v1.6.0-beta.1):** F# プロジェクトの `.faml` を、C# と同じ FAML のすべての機能 (リソース、スタイル、トリガー、テンプレート、Binding、イベント、`x:Name`、添付プロパティ、テキストとインラインの内容、`faml:Defer`、`faml:Async`、プロジェクト自身の型) で F# にコンパイルします。F# プロジェクトでは `FamlBackend=wpf-fsharp` が既定です。F# のコードビハインドは、生成される基底クラス (`MainWindowBase`) から派生し、マークアップのイベント ハンドラーを `override` で実装します ([詳細](#f-への対応))。試作の F# ビルダー (`MainWindowFaml.initialize`) は廃止しました。
 - **X2CC (XAML to C# Converter) (v1.6.0-beta.1):** WPF の XAML を、同じオブジェクト ツリーを WPF の API で構築する C# の partial クラスに変換する新しいツールです。出力は WPF だけに依存し (FAML のライブラリーは不要)、ファイル単位とプロジェクト単位で変換できます ([詳細](#x2ccxaml-to-c-converter))。`.faml` と FAML のコンパイラーは引き続き拡張しますが、将来は XAML から C# への直接の変換 (X2CC) に移行する予定です。
 - **生成ファイルの場所 (v1.6.0-beta.1):** 生成ファイル方式の出力先 (`obj/.../faml/<backend>/`) を、プロジェクト内のフォルダー (リンクされたファイルは `Link`) ごとに分けました。異なるフォルダーにある同じ名前の `.faml` が同じ出力を共有することはありません。
