@@ -6,15 +6,15 @@ FAML is a WPF-only prototype that generates UI trees from an XML-based markup at
 
 **FAML is not a complete implementation of WPF XAML.** Unsupported syntax and projects produce errors. Before using it to migrate an existing app, build and test that app.
 
-## v1.6.0-beta.1 (prerelease; developed on the `dev` branch)
+## v1.6.0 (latest stable release: [v1.6.0](https://github.com/rk0exn/faml/releases/tag/v1.6.0))
 
-The `main` branch has the stable releases only. The v1.6.0 prereleases are developed on the `dev` branch and published as prereleases on GitHub Releases (latest stable release: [v1.5.0](https://github.com/rk0exn/faml/releases/tag/v1.5.0)).
+The final release of v1.6.0, with the features of v1.6.0-beta.1. The `main` branch has the stable releases only; prereleases are developed on the `dev` branch and published as prereleases on GitHub Releases.
 
-- **Full F# support:** the `.faml` files of an F# project are compiled to F# with every FAML feature of C# (resources, styles, triggers, templates, Binding, events, `x:Name`, attached properties, text and inline content, `faml:Defer`, `faml:Async`, the project's own types). `FamlBackend=wpf-fsharp` is the default of F# projects. The F# code-behind derives from the generated base class (`MainWindowBase`) and implements the markup's event handlers with `override` ([details](#f-support)). The F# builder prototype (`MainWindowFaml.initialize`) is gone.
-- **X2CC (XAML to C# Converter):** a new tool that converts WPF XAML to C# partial classes that build the same object tree with WPF API calls. The output depends on WPF only (no FAML library); files or whole projects can be converted ([details](#x2cc-xaml-to-c-converter)). `.faml` and the FAML compiler keep growing, but FAML is expected to move to the direct conversion of XAML to C# (X2CC) in the future.
-- **Generated-file locations:** generated files (`obj/.../faml/<backend>/`) are separated by the folder in the project (the `Link` of a linked file): `.faml` files of the same name in different folders never share an output.
+- **Full F# support (v1.6.0-beta.1):** the `.faml` files of an F# project are compiled to F# with every FAML feature of C# (resources, styles, triggers, templates, Binding, events, `x:Name`, attached properties, text and inline content, `faml:Defer`, `faml:Async`, the project's own types). `FamlBackend=wpf-fsharp` is the default of F# projects. The F# code-behind derives from the generated base class (`MainWindowBase`) and implements the markup's event handlers with `override` ([details](#f-support)). The F# builder prototype (`MainWindowFaml.initialize`) is gone.
+- **X2CC (XAML to C# Converter) (v1.6.0-beta.1):** a new tool that converts WPF XAML to C# partial classes that build the same object tree with WPF API calls. The output depends on WPF only (no FAML library); files or whole projects can be converted ([details](#x2cc-xaml-to-c-converter)). `.faml` and the FAML compiler keep growing, but FAML is expected to move to the direct conversion of XAML to C# (X2CC) in the future.
+- **Generated-file locations (v1.6.0-beta.1):** generated files (`obj/.../faml/<backend>/`) are separated by the folder in the project (the `Link` of a linked file): `.faml` files of the same name in different folders never share an output.
 
-## v1.5.0 (latest stable release: [v1.5.0](https://github.com/rk0exn/faml/releases/tag/v1.5.0))
+## v1.5.0
 
 - **Final release and MIT License (v1.5.0):** the final release of v1.5.0, with the features of v1.5.0-rc.2.1. FAML is published under the MIT License; the deliverables carry `LICENSE` and the notices of the bundled third-party components (`THIRD-PARTY-NOTICES.md`) ([License](#license)).
 - **Author (v1.5.0-rc.2.1):** the NuGet package authors, the assemblies' company and copyright, and the VSIX publisher are now `rk0exn`. The features are those of v1.5.0-rc.2.
@@ -38,7 +38,7 @@ When `WPFExtension.FAMLFramework` is added (including as a transitive reference)
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="WPFExtension.FAMLFramework" Version="1.6.0-beta.1" />
+  <PackageReference Include="WPFExtension.FAMLFramework" Version="1.6.0" />
 </ItemGroup>
 ```
 
@@ -117,7 +117,7 @@ To create the package, run `dotnet pack src/WPFExtension.FAMLFramework/WPFExtens
 
 ### FAML tool runtimes and deliverables
 
-Since v1.5.0 there are no editions (N10 / N11 / NGlobal, from v1.2.0 to v1.4.0). The package `WPFExtension.FAMLFramework` (`1.6.0-beta.1`) contains the WPF library (`net10.0-windows`, `net11.0-windows`, `net481`, `net48`) and three sets of FAML tools. It works with WPF on .NET 10 / 11 and .NET Framework 4.8 / 4.8.1.
+Since v1.5.0 there are no editions (N10 / N11 / NGlobal, from v1.2.0 to v1.4.0). The package `WPFExtension.FAMLFramework` (`1.6.0`) contains the WPF library (`net10.0-windows`, `net11.0-windows`, `net481`, `net48`) and three sets of FAML tools. It works with WPF on .NET 10 / 11 and .NET Framework 4.8 / 4.8.1.
 
 | `FamlToolDotNetVersion` | Tools (in the package) | Requires | Source generator |
 | --- | --- | --- | --- |
@@ -128,7 +128,7 @@ Since v1.5.0 there are no editions (N10 / N11 / NGlobal, from v1.2.0 to v1.4.0).
 - **Choosing the tools:** set it in the project file (or `Directory.Build.props`, or with `-p:`). With `Auto` (or when not set), a build with the .NET 11 SDK uses `11`, the .NET 10 SDK uses `10`, and without a .NET SDK (old-style projects, SDKs of .NET 9 or earlier) `Framework` is used. If the SDK for the chosen tools is missing, the build fails with an error that explains why. The three sets of tools generate the same code (`tests/Faml.CompilerChecks` checks this for every `.faml` in the repository).
 - **Project template:** "FAML WPF Application" asks for .NET 10 / .NET 11 in a dialog when the project is created (the latest installed SDK is selected by default). The chosen .NET is set as the target framework and as `FamlToolDotNetVersion`.
 - **Deliverables:** distributed through GitHub Releases (VSIX, NuGet package, command-line tools, QuickLook plugin).
-- **Versions:** derived from `FamlReleaseVersion` (`1.6.0`) and `FamlVersionSuffix` (`beta.1`, empty for the final release) in `Directory.Build.props`. The NuGet package is `1.6.0-beta.1`, the assemblies are `1.6.0.0` and the VSIX is `1.6.0.1`. VSIX versions are numeric only, so `beta.N` becomes `1.6.0.N`, `rc.N` and `rc.N.M` become `1.6.0.(100+10N+M)` and the final release `1.6.0.1000`, so that later prereleases and the final release can update installed extensions (v1.5.0 is `1.5.0.1000`; v1.4.0 is `1.4.0.10` / `.11` / `.100`).
+- **Versions:** derived from `FamlReleaseVersion` (`1.6.0`) and `FamlVersionSuffix` (empty for the final release; `beta.1` and so on for prereleases) in `Directory.Build.props`. The NuGet package is `1.6.0`, the assemblies are `1.6.0.0` and the VSIX is `1.6.0.1000`. VSIX versions are numeric only, so `beta.N` becomes `1.6.0.N`, `rc.N` and `rc.N.M` become `1.6.0.(100+10N+M)` and the final release `1.6.0.1000`, so that later prereleases and the final release can update installed extensions (v1.6.0-beta.1 is `1.6.0.1`, v1.5.0 is `1.5.0.1000`; v1.4.0 is `1.4.0.10` / `.11` / `.100`).
 - The standalone command-line tools (`Faml.Compiler`, `x2fmigrate`, [X2CC](src/X2CC/README.en.md)'s `x2cc`) are distributed as a .NET 10 build (runs on a newer major version if .NET 10 is not installed; `RollForward=Major`) and a .NET Framework 4.8 build.
 - In the source tree, the compiler, the source generator, x2fmigrate and the WPF library are built for both .NET 10 and .NET 11 (only .NET 10 with the .NET 10 SDK), and the compiler and x2fmigrate are also built for .NET Framework 4.8. Tests and samples target the latest .NET the SDK can build (`FamlToolTargetFramework`). Creating the package requires the .NET 11 SDK.
 - Past deliverables: v1.0.0 predates .NET Framework 4.8 support, v1.1.0 is .NET 11 only, v1.2.0 predates asynchronous tree construction, v1.3.0 predates the IntelliSense improvements and the .NET selection, and v1.4.0 predates the automatic XAML upgrade (v1.2.0 to v1.4.0 have deliverables per edition).

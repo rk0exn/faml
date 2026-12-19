@@ -6,15 +6,15 @@ FAML は WPF 専用の、XML 系マークアップから UI ツリーをビル�
 
 **WPF の XAML の機能を完全に実装したものではありません。** 未対応の構文やプロジェクトはエラーになります。既存アプリの移行に使用する前に、そのアプリのビルドと動作の検証が必要です。
 
-## v1.6.0-beta.1 (プレリリース。開発は `dev` ブランチ)
+## v1.6.0 (最新の安定版: [v1.6.0](https://github.com/rk0exn/faml/releases/tag/v1.6.0))
 
-`main` ブランチは安定版のリリースだけを含みます。v1.6.0 のプレリリースは `dev` ブランチで開発し、GitHub の Releases でプレリリースとして配布します (最新の安定版は [v1.5.0](https://github.com/rk0exn/faml/releases/tag/v1.5.0))。
+v1.6.0 の正式版です。機能は v1.6.0-beta.1 と同じです。`main` ブランチは安定版のリリースだけを含み、プレリリースは `dev` ブランチで開発して GitHub の Releases でプレリリースとして配布します。
 
-- **F# の完全対応:** F# プロジェクトの `.faml` を、C# と同じ FAML のすべての機能 (リソース、スタイル、トリガー、テンプレート、Binding、イベント、`x:Name`、添付プロパティ、テキストとインラインの内容、`faml:Defer`、`faml:Async`、プロジェクト自身の型) で F# にコンパイルします。F# プロジェクトでは `FamlBackend=wpf-fsharp` が既定です。F# のコードビハインドは、生成される基底クラス (`MainWindowBase`) から派生し、マークアップのイベント ハンドラーを `override` で実装します ([詳細](#f-への対応))。試作の F# ビルダー (`MainWindowFaml.initialize`) は廃止しました。
-- **X2CC (XAML to C# Converter):** WPF の XAML を、同じオブジェクト ツリーを WPF の API で構築する C# の partial クラスに変換する新しいツールです。出力は WPF だけに依存し (FAML のライブラリーは不要)、ファイル単位とプロジェクト単位で変換できます ([詳細](#x2ccxaml-to-c-converter))。`.faml` と FAML のコンパイラーは引き続き拡張しますが、将来は XAML から C# への直接の変換 (X2CC) に移行する予定です。
-- **生成ファイルの場所:** 生成ファイル方式の出力先 (`obj/.../faml/<backend>/`) を、プロジェクト内のフォルダー (リンクされたファイルは `Link`) ごとに分けました。異なるフォルダーにある同じ名前の `.faml` が同じ出力を共有することはありません。
+- **F# の完全対応 (v1.6.0-beta.1):** F# プロジェクトの `.faml` を、C# と同じ FAML のすべての機能 (リソース、スタイル、トリガー、テンプレート、Binding、イベント、`x:Name`、添付プロパティ、テキストとインラインの内容、`faml:Defer`、`faml:Async`、プロジェクト自身の型) で F# にコンパイルします。F# プロジェクトでは `FamlBackend=wpf-fsharp` が既定です。F# のコードビハインドは、生成される基底クラス (`MainWindowBase`) から派生し、マークアップのイベント ハンドラーを `override` で実装します ([詳細](#f-への対応))。試作の F# ビルダー (`MainWindowFaml.initialize`) は廃止しました。
+- **X2CC (XAML to C# Converter) (v1.6.0-beta.1):** WPF の XAML を、同じオブジェクト ツリーを WPF の API で構築する C# の partial クラスに変換する新しいツールです。出力は WPF だけに依存し (FAML のライブラリーは不要)、ファイル単位とプロジェクト単位で変換できます ([詳細](#x2ccxaml-to-c-converter))。`.faml` と FAML のコンパイラーは引き続き拡張しますが、将来は XAML から C# への直接の変換 (X2CC) に移行する予定です。
+- **生成ファイルの場所 (v1.6.0-beta.1):** 生成ファイル方式の出力先 (`obj/.../faml/<backend>/`) を、プロジェクト内のフォルダー (リンクされたファイルは `Link`) ごとに分けました。異なるフォルダーにある同じ名前の `.faml` が同じ出力を共有することはありません。
 
-## v1.5.0 (最新の安定版: [v1.5.0](https://github.com/rk0exn/faml/releases/tag/v1.5.0))
+## v1.5.0
 
 - **正式リリースと MIT ライセンス (v1.5.0):** v1.5.0 の正式版です。機能は v1.5.0-rc.2.1 と同じです。MIT ライセンスで公開し、配布物に `LICENSE` と、同梱するサードパーティのコンポーネントの通知 (`THIRD-PARTY-NOTICES.md`) を含めました ([ライセンス](#ライセンス))。
 - **作成者 (v1.5.0-rc.2.1):** NuGet パッケージの作成者 (`authors`)、アセンブリの会社名と著作権、VSIX の発行者を `rk0exn` にしました。機能は v1.5.0-rc.2 と同じです。
@@ -38,7 +38,7 @@ FAML は WPF 専用の、XML 系マークアップから UI ツリーをビル�
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="WPFExtension.FAMLFramework" Version="1.6.0-beta.1" />
+  <PackageReference Include="WPFExtension.FAMLFramework" Version="1.6.0" />
 </ItemGroup>
 ```
 
@@ -117,7 +117,7 @@ WPF バックエンドは特定のライブラリに依存しない汎用の規�
 
 ### FAML のツールの .NET と配布物
 
-v1.5.0 から版の区分 (v1.2.0 から v1.4.0 までの N10 / N11 / NGlobal) はありません。パッケージ `WPFExtension.FAMLFramework` (`1.6.0-beta.1`) は、WPF ライブラリー (`net10.0-windows`、`net11.0-windows`、`net481`、`net48`) と、3 種類の FAML のツールを含みます。.NET 10 / 11 と .NET Framework 4.8 / 4.8.1 の WPF に使えます。
+v1.5.0 から版の区分 (v1.2.0 から v1.4.0 までの N10 / N11 / NGlobal) はありません。パッケージ `WPFExtension.FAMLFramework` (`1.6.0`) は、WPF ライブラリー (`net10.0-windows`、`net11.0-windows`、`net481`、`net48`) と、3 種類の FAML のツールを含みます。.NET 10 / 11 と .NET Framework 4.8 / 4.8.1 の WPF に使えます。
 
 | `FamlToolDotNetVersion` | ツール (パッケージ内) | 必要なもの | ソースジェネレーター |
 | --- | --- | --- | --- |
@@ -128,7 +128,7 @@ v1.5.0 から版の区分 (v1.2.0 から v1.4.0 までの N10 / N11 / NGlobal) �
 - **ツールの選択:** プロジェクト ファイル (または `Directory.Build.props`、`-p:`) で指定します。`Auto` (または未指定) では、.NET 11 SDK でビルドすると `11`、.NET 10 SDK では `10`、.NET SDK がない場合 (旧形式のプロジェクト、.NET 9 以前の SDK) は `Framework` を使用します。選択したツールの SDK がない場合は、理由を示すビルド エラーになります。3 種類のツールは同じコードを生成します (`tests/Faml.CompilerChecks` で、リポジトリのすべての `.faml` について確認しています)。
 - **プロジェクト テンプレート:** 「FAML WPF Application」は、作成時のダイアログで .NET 10 / .NET 11 を選択します (インストール済みの最新の SDK を既定で選択)。選択した .NET をターゲット フレームワークと `FamlToolDotNetVersion` に設定します。
 - **配布物:** GitHub の Releases で配布します (VSIX、NuGet パッケージ、コマンドライン ツール、QuickLook プラグイン)。
-- **バージョン:** `Directory.Build.props` の `FamlReleaseVersion` (`1.6.0`) と `FamlVersionSuffix` (`beta.1`。正式版では空) から決まります。NuGet パッケージは `1.6.0-beta.1`、アセンブリは `1.6.0.0`、VSIX は `1.6.0.1` です。VSIX のバージョンは数字だけなので、`beta.N` は `1.6.0.N`、`rc.N` と `rc.N.M` は `1.6.0.(100+10N+M)`、正式版は `1.6.0.1000` とし、後のプレリリースと正式版がインストール済みの拡張機能 (v1.5.0 は `1.5.0.1000`、v1.4.0 は `1.4.0.10` / `.11` / `.100`) を更新できるようにしています。
+- **バージョン:** `Directory.Build.props` の `FamlReleaseVersion` (`1.6.0`) と `FamlVersionSuffix` (正式版では空。プレリリースでは `beta.1` など) から決まります。NuGet パッケージは `1.6.0`、アセンブリは `1.6.0.0`、VSIX は `1.6.0.1000` です。VSIX のバージョンは数字だけなので、`beta.N` は `1.6.0.N`、`rc.N` と `rc.N.M` は `1.6.0.(100+10N+M)`、正式版は `1.6.0.1000` とし、後のプレリリースと正式版がインストール済みの拡張機能 (v1.6.0-beta.1 は `1.6.0.1`、v1.5.0 は `1.5.0.1000`、v1.4.0 は `1.4.0.10` / `.11` / `.100`) を更新できるようにしています。
 - 単体のコマンドライン ツール (`Faml.Compiler`、`x2fmigrate`、[X2CC](src/X2CC/README.md) の `x2cc`) は、.NET 10 版 (.NET 10 がなければ新しいメジャー バージョンで実行。`RollForward=Major`) と .NET Framework 4.8 版を配布します。
 - ソースツリーでは、コンパイラー、ソースジェネレーター、x2fmigrate、WPF ライブラリーは .NET 10 版と .NET 11 版の両方を (.NET 10 SDK では .NET 10 版のみを) ビルドし、コンパイラーと x2fmigrate は .NET Framework 4.8 版もビルドします。テストとサンプルは、SDK がビルドできる最新の .NET を対象にします (`FamlToolTargetFramework`)。パッケージの作成には .NET 11 SDK が必要です。
 - 過去の配布物: v1.0.0 は .NET Framework 4.8 対応前、v1.1.0 は .NET 11 版のみ、v1.2.0 は非同期ツリー構築の導入前、v1.3.0 は IntelliSense の強化と .NET の選択の導入前、v1.4.0 は XAML の自動アップグレードの導入前です (v1.2.0 から v1.4.0 までは版ごとの配布物)。
